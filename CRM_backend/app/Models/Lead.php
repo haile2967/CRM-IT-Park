@@ -77,7 +77,7 @@ class Lead extends Model
      */
     public function communications(): HasMany
     {
-        return $this->hasMany(Communication::class, 'lead_id')->orderBy('sent_at', 'desc');
+        return $this->hasMany(Communication::class, 'lead_id')->orderBy('communication_at', 'desc');
     }
 
     /**

@@ -186,9 +186,9 @@ class LeadService
         if (!empty($data['notes'])) {
             Activity::create([
                 'lead_id' => $lead->id,
-                'user_id' => $actor?->id,
+                'assigned_user_id' => $actor?->id,
                 'activity_type' => 'note',
-                'title' => 'Initial Lead Ingestion Note',
+                'subject' => 'Initial Lead Ingestion Note',
                 'description' => $data['notes'],
                 'status' => 'completed',
                 'completed_at' => now(),
@@ -275,9 +275,9 @@ class LeadService
         // Record status change in activities timeline
         Activity::create([
             'lead_id' => $lead->id,
-            'user_id' => $actor?->id,
+            'assigned_user_id' => $actor?->id,
             'activity_type' => 'status_change',
-            'title' => "Status transitioned to " . ucfirst($status),
+            'subject' => "Status transitioned to " . ucfirst($status),
             'description' => $reason ?: "Stage changed from {$oldStatus} to {$status}",
             'status' => 'completed',
             'completed_at' => now(),
@@ -310,9 +310,9 @@ class LeadService
         // Log in activity history
         Activity::create([
             'lead_id' => $lead->id,
-            'user_id' => $actor?->id,
+            'assigned_user_id' => $actor?->id,
             'activity_type' => 'assignment',
-            'title' => "Lead Assigned to {$newOwnerName}",
+            'subject' => "Lead Assigned to {$newOwnerName}",
             'description' => $note ?: "Reassigned from {$oldOwnerName} to {$newOwnerName}",
             'status' => 'completed',
             'completed_at' => now(),
@@ -404,9 +404,9 @@ class LeadService
             // 6. Record Activity
             Activity::create([
                 'lead_id' => $lead->id,
-                'user_id' => $actor?->id,
+                'assigned_user_id' => $actor?->id,
                 'activity_type' => 'conversion',
-                'title' => "Lead Converted to Corporate Account",
+                'subject' => "Lead Converted to Corporate Account",
                 'description' => "Generated Account #{$account->id} ({$account->organization_name}) and Contact #{$contact->id}",
                 'status' => 'completed',
                 'completed_at' => now(),
