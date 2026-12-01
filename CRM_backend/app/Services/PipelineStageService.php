@@ -12,24 +12,27 @@ class PipelineStageService
     // -------------------------------------------------------------------------
 
     /**
-     * Create a new pipeline stage.
-     *
-     * If no display_order is provided the new stage is appended after all
-     * existing stages (max current order + 1).
+     * Create a new pipeline stage and keep sequence orders contiguous (1..N).
      */
     public function createStage(array $data): PipelineStage
     {
-        if (empty($data['display_order'])) {
-            $data['display_order'] = (PipelineStage::max('display_order') ?? 0) + 1;
-        }
+        return DB::transaction(function () use ($data) {
+            $requestedOrder = isset($data['display_order']) && $data['display_order'] !== ''
+                ? (int) $data['display_order']
+                : ((PipelineStage::max('display_order') ?? 0) + 1);
 
-        return PipelineStage::create([
-            'stage_name'    => $data['stage_name'],
-            'display_order' => $data['display_order'],
-            'is_closed_won' => $data['is_closed_won'] ?? false,
-            'is_closed_lost'=> $data['is_closed_lost'] ?? false,
-            'is_active'     => true,
-        ]);
+            $stage = PipelineStage::create([
+                'stage_name'     => $data['stage_name'],
+                'display_order'  => $requestedOrder,
+                'is_closed_won'  => $data['is_closed_won'] ?? false,
+                'is_closed_lost' => $data['is_closed_lost'] ?? false,
+                'is_active'      => true,
+            ]);
+
+            $this->resequenceStages($stage, $requestedOrder);
+
+            return $stage->fresh();
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -37,18 +40,28 @@ class PipelineStageService
     // -------------------------------------------------------------------------
 
     /**
-     * Update mutable fields on an existing stage.
+     * Update mutable fields on an existing stage and re-normalize order if changed.
      */
     public function updateStage(PipelineStage $stage, array $data): PipelineStage
     {
-        $stage->update(array_filter([
-            'stage_name'    => $data['stage_name']    ?? null,
-            'display_order' => $data['display_order'] ?? null,
-            'is_closed_won' => $data['is_closed_won'] ?? null,
-            'is_closed_lost'=> $data['is_closed_lost'] ?? null,
-        ], fn ($v) => $v !== null));
+        return DB::transaction(function () use ($stage, $data) {
+            $orderChanged = array_key_exists('display_order', $data)
+                && $data['display_order'] !== null
+                && (int) $data['display_order'] !== (int) $stage->display_order;
 
-        return $stage->fresh();
+            $stage->update(array_filter([
+                'stage_name'     => $data['stage_name']     ?? null,
+                'display_order'  => $data['display_order']  ?? null,
+                'is_closed_won'  => $data['is_closed_won']  ?? null,
+                'is_closed_lost' => $data['is_closed_lost'] ?? null,
+            ], fn ($v) => $v !== null));
+
+            if ($orderChanged) {
+                $this->resequenceStages($stage, (int) $data['display_order']);
+            }
+
+            return $stage->fresh();
+        });
     }
 
     // -------------------------------------------------------------------------
@@ -94,7 +107,7 @@ class PipelineStageService
     // -------------------------------------------------------------------------
 
     /**
-     * Permanently delete a pipeline stage.
+     * Permanently delete a pipeline stage and re-number remaining stages sequentially (1..N).
      *
      * A stage may only be deleted when no opportunities currently reference it.
      * If opportunities exist the caller should deactivate the stage instead
@@ -114,6 +127,34 @@ class PipelineStageService
             );
         }
 
-        $stage->delete();
+        DB::transaction(function () use ($stage) {
+            $stage->delete();
+            $this->resequenceStages();
+        });
+    }
+
+    /**
+     * Re-sequence all pipeline stages cleanly from 1..N without gaps or duplicates.
+     */
+    public function resequenceStages(?PipelineStage $targetStage = null, ?int $targetPosition = null): void
+    {
+        $query = PipelineStage::query()
+            ->orderBy('display_order')
+            ->orderBy('id');
+
+        if ($targetStage !== null && $targetPosition !== null) {
+            $ordered = $query->where('id', '!=', $targetStage->id)->get()->all();
+            $index = max(0, min(count($ordered), $targetPosition - 1));
+            array_splice($ordered, $index, 0, [$targetStage]);
+        } else {
+            $ordered = $query->get()->all();
+        }
+
+        foreach (array_values($ordered) as $idx => $item) {
+            $expectedOrder = $idx + 1;
+            if ((int) $item->display_order !== $expectedOrder) {
+                PipelineStage::where('id', $item->id)->update(['display_order' => $expectedOrder]);
+            }
+        }
     }
 }
