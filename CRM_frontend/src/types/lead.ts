@@ -27,8 +27,10 @@ export interface LeadActivity {
   id: number;
   lead_id: number;
   user_id?: number;
+  assigned_user_id?: number;
   activity_type: string;
-  title: string;
+  subject?: string;
+  title?: string;
   description?: string;
   status: string;
   completed_at?: string;

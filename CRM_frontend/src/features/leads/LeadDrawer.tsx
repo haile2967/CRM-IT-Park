@@ -48,17 +48,20 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
   const { can } = usePermission();
   const [lead, setLead] = useState<Lead | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [newNote, setNewNote] = useState('');
   const [isAddingNote, setIsAddingNote] = useState(false);
 
   const fetchLead = React.useCallback(async (id: number) => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const data = await leadService.getLead(id);
       setLead(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setLoadError(err?.response?.data?.message || 'Failed to load lead details.');
     } finally {
       setIsLoading(false);
     }
@@ -243,6 +246,10 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {isLoading ? (
             <div className="p-12 text-center text-xs text-slate-400 dark:text-slate-500">Loading lead information...</div>
+          ) : loadError ? (
+            <div className="p-6 text-center rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+              {loadError}
+            </div>
           ) : lead ? (
             <>
               {/* Quick Contact & Action Links */}
@@ -399,7 +406,7 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
                         className="p-3 rounded-lg bg-white dark:bg-[#0f172a] border border-slate-200/90 dark:border-slate-800 text-xs space-y-1 shadow-2xs"
                       >
                         <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[11px]">
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">{act.title}</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">{act.subject || act.title}</span>
                           <span className="font-mono">{new Date(act.created_at).toLocaleDateString()}</span>
                         </div>
                         {act.description && <p className="text-slate-600 dark:text-slate-300">{act.description}</p>}
