@@ -52,8 +52,8 @@ export const PipelineStagesPage: React.FC = () => {
   }, [user]);
 
   // Fetch stages from backend API
-  const fetchStages = useCallback(async () => {
-    setIsLoading(true);
+  const fetchStages = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     setErrorMessage(null);
     try {
       const data = await pipelineStageService.getStages();
@@ -64,7 +64,7 @@ export const PipelineStagesPage: React.FC = () => {
       console.error('Failed to load pipeline stages:', err);
       setErrorMessage('Failed to load pipeline stages. Please check your connection to the server.');
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
@@ -151,6 +151,7 @@ export const PipelineStagesPage: React.FC = () => {
         stageToEdit ? 'updated' : 'created'
       } successfully.`
     );
+    fetchStages(true);
   };
 
   // Handle stage deletion
@@ -158,6 +159,7 @@ export const PipelineStagesPage: React.FC = () => {
     const stage = stages.find((s) => s.id === deletedId);
     setStages((prev) => prev.filter((s) => s.id !== deletedId));
     setSuccessMessage(`Pipeline stage "${stage?.stage_name || ''}" removed successfully.`);
+    fetchStages(true);
   };
 
   // Handle active status toggle
@@ -313,7 +315,7 @@ export const PipelineStagesPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={fetchStages}
+              onClick={() => fetchStages()}
               isLoading={isLoading}
               leftIcon={<RefreshCw className="w-3.5 h-3.5 text-slate-500" />}
             >
