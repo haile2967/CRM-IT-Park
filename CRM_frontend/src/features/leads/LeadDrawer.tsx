@@ -79,6 +79,10 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
 
   const handleStatusChange = async (newStatus: LeadStatus) => {
     if (!lead || lead.status === newStatus) return;
+    if (newStatus === 'converted') {
+      onConvert(lead);
+      return;
+    }
     setIsUpdatingStatus(true);
     try {
       const updated = await leadService.updateStatus(lead.id, newStatus);
@@ -201,7 +205,11 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
               return (
                 <button
                   key={stg.key}
-                  disabled={isUpdatingStatus || !can('leads.edit')}
+                  disabled={
+                    isUpdatingStatus ||
+                    lead.status === 'converted' ||
+                    (stg.key === 'converted' ? !can('leads.convert') : !can('leads.edit'))
+                  }
                   onClick={() => handleStatusChange(stg.key)}
                   className={`flex-1 min-w-[95px] text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
                     isCurrent

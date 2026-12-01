@@ -196,12 +196,13 @@ class LeadService
         }
 
         AuditLogger::log(
-            'lead.created',
             'Lead',
             $lead->id,
+            'lead.created',
+            null,
             null,
             $lead->toArray(),
-            $actor
+            $actor?->id
         );
 
         return [
@@ -236,16 +237,21 @@ class LeadService
             }
         }
 
+        if (($data['status'] ?? null) === Lead::STATUS_CONVERTED && $lead->status !== Lead::STATUS_CONVERTED) {
+            unset($data['status']);
+        }
+
         $oldValues = $lead->toArray();
         $lead->update($data);
 
         AuditLogger::log(
-            'lead.updated',
             'Lead',
             $lead->id,
+            'lead.updated',
+            null,
             $oldValues,
             $lead->fresh()->toArray(),
-            $actor
+            $actor?->id
         );
 
         return [
@@ -284,12 +290,13 @@ class LeadService
         ]);
 
         AuditLogger::log(
-            'lead.status_changed',
             'Lead',
             $lead->id,
-            ['status' => $oldStatus],
-            ['status' => $status, 'reason' => $reason],
-            $actor
+            'lead.status_changed',
+            'status',
+            $oldStatus,
+            $reason ? "{$status} ({$reason})" : $status,
+            $actor?->id
         );
 
         return $lead->fresh(['owner', 'source', 'category']);
@@ -319,12 +326,13 @@ class LeadService
         ]);
 
         AuditLogger::log(
-            'lead.reassigned',
             'Lead',
             $lead->id,
-            ['owner_user_id' => $oldOwnerId],
-            ['owner_user_id' => $ownerUserId, 'note' => $note],
-            $actor
+            'lead.reassigned',
+            'owner_user_id',
+            $oldOwnerId,
+            $ownerUserId,
+            $actor?->id
         );
 
         return $lead->fresh(['owner', 'source', 'category']);
@@ -413,17 +421,18 @@ class LeadService
             ]);
 
             AuditLogger::log(
-                'lead.converted',
                 'Lead',
                 $lead->id,
-                ['status' => 'qualified'],
+                'lead.converted',
+                'status',
+                'qualified',
                 [
                     'status' => 'converted',
                     'account_id' => $account->id,
                     'contact_id' => $contact->id,
                     'opportunity_id' => $opportunity?->id,
                 ],
-                $actor
+                $actor?->id
             );
 
             return [

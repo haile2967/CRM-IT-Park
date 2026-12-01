@@ -212,6 +212,13 @@ class LeadController extends Controller
             'reason' => 'nullable|string|max:500',
         ]);
 
+        if ($request->string('status')->value() === Lead::STATUS_CONVERTED) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Leads must be converted using the 1-Click Convert workflow.',
+            ], 422);
+        }
+
         $updated = $this->leadService->updateStatus(
             $lead,
             $request->string('status')->value(),
