@@ -409,13 +409,16 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as LeadStatus)}
-                  className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+                  disabled={lead?.status === 'converted'}
+                  className="w-full text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 px-3 py-2 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <option value="new">New Inbound</option>
                   <option value="contacted">Contacted</option>
                   <option value="qualified">Qualified</option>
                   <option value="unqualified">Unqualified</option>
-                  <option value="converted">Converted</option>
+                  {lead?.status === 'converted' && (
+                    <option value="converted">Converted (Locked)</option>
+                  )}
                 </select>
               </div>
             </div>
