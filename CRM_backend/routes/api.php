@@ -3,12 +3,14 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ContactController;
+use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\OpportunityController;
 use App\Http\Controllers\Api\EscalationPolicyController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\PipelineStageController;
+use App\Http\Controllers\Api\ProgramController;
 use App\Http\Controllers\Api\ReferenceDataController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SocialAuthController;
@@ -140,6 +142,32 @@ $registerRoutes = function () {
         // Ticket Categories — Listing & Details (Viewable by authenticated users)
         Route::get('/ticket-categories',                   [TicketCategoryController::class, 'index']);
         Route::get('/ticket-categories/{ticket_category}', [TicketCategoryController::class, 'show']);
+
+        // Programs & Program Applications (§5.9)
+        Route::prefix('programs')->group(function () {
+            Route::get('/metrics', [ProgramController::class, 'metrics'])->middleware('permission:programs.view');
+            Route::get('/', [ProgramController::class, 'index'])->middleware('permission:programs.view');
+            Route::post('/', [ProgramController::class, 'store'])->middleware('permission:programs.create');
+            Route::get('/{program}', [ProgramController::class, 'show'])->middleware('permission:programs.view');
+            Route::put('/{program}', [ProgramController::class, 'update'])->middleware('permission:programs.edit');
+            Route::delete('/{program}', [ProgramController::class, 'destroy'])->middleware('permission:programs.delete');
+            Route::post('/{program}/apply', [ProgramController::class, 'apply'])->middleware('permission:programs.manage_applications');
+        });
+        Route::put('/program-applications/{application}', [ProgramController::class, 'updateApplication'])->middleware('permission:programs.manage_applications');
+        Route::delete('/program-applications/{application}', [ProgramController::class, 'destroyApplication'])->middleware('permission:programs.manage_applications');
+
+        // Events & Event Registrations (§5.9)
+        Route::prefix('events')->group(function () {
+            Route::get('/metrics', [EventController::class, 'metrics'])->middleware('permission:events.view');
+            Route::get('/', [EventController::class, 'index'])->middleware('permission:events.view');
+            Route::post('/', [EventController::class, 'store'])->middleware('permission:events.create');
+            Route::get('/{event}', [EventController::class, 'show'])->middleware('permission:events.view');
+            Route::put('/{event}', [EventController::class, 'update'])->middleware('permission:events.edit');
+            Route::delete('/{event}', [EventController::class, 'destroy'])->middleware('permission:events.delete');
+            Route::post('/{event}/register', [EventController::class, 'register'])->middleware('permission:events.manage_registrations');
+        });
+        Route::put('/event-registrations/{registration}', [EventController::class, 'updateRegistration'])->middleware('permission:events.manage_registrations');
+        Route::delete('/event-registrations/{registration}', [EventController::class, 'destroyRegistration'])->middleware('permission:events.manage_registrations');
 
         // User Directory & Mutations (Protected by Granular Permissions)
         Route::middleware('permission:users.view')->group(function () {

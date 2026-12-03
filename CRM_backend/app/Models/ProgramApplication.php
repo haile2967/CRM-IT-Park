@@ -4,45 +4,55 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-
-
-    /**
- * @property int $id
- * @property int $program_id
- * @property int $account_id
- * @property int|null $contact_id
- * @property int|null $opportunity_id
- * @property string $application_date
- * @property string $status
- * @property string|null $progress_notes
- * @property string|null $engagement_notes
- * @property string|null $completed_at
- * @property string|null $withdrawn_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereAccountId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereApplicationDate($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereCompletedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereContactId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereEngagementNotes($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereOpportunityId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereProgramId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereProgressNotes($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|ProgramApplication whereWithdrawnAt($value)
- * @mixin \Eloquent
- */
 class ProgramApplication extends Model
 {
     use HasFactory;
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'application_date' => 'date:Y-m-d',
+        'completed_at' => 'datetime',
+        'withdrawn_at' => 'datetime',
+        'reviewed_at' => 'datetime',
+    ];
+
+    public const STATUS_APPLIED = 'Applied';
+    public const STATUS_ACCEPTED = 'Accepted/Enrolled';
+    public const STATUS_COMPLETED = 'Completed';
+    public const STATUS_WITHDRAWN = 'Withdrawn';
+
+    public const VALID_STATUSES = [
+        self::STATUS_APPLIED,
+        self::STATUS_ACCEPTED,
+        self::STATUS_COMPLETED,
+        self::STATUS_WITHDRAWN,
+    ];
+
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(Program::class, 'program_id');
+    }
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'account_id');
+    }
+
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class, 'contact_id');
+    }
+
+    public function opportunity(): BelongsTo
+    {
+        return $this->belongsTo(Opportunity::class, 'opportunity_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by_user_id');
+    }
 }

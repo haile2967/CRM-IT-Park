@@ -148,6 +148,8 @@ class AccountController extends Controller
             'opportunities.stage',
             'tickets' => fn($q) => $q->limit(10),
             'activities' => fn($q) => $q->orderBy('created_at', 'desc')->limit(10),
+            'programApplications' => fn($q) => $q->with(['program', 'contact:id,first_name,last_name', 'opportunity:id,status,value'])->orderBy('application_date', 'desc'),
+            'eventRegistrations' => fn($q) => $q->with(['event', 'contact:id,first_name,last_name'])->orderBy('registered_at', 'desc'),
         ]);
 
         return response()->json([

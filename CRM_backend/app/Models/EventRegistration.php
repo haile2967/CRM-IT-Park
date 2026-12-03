@@ -4,37 +4,45 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-
-
-    /**
- * @property int $id
- * @property int $event_id
- * @property int $account_id
- * @property int|null $contact_id
- * @property string $registration_status
- * @property string $registered_at
- * @property string|null $attended_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration query()
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereAccountId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereAttendedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereContactId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereEventId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereRegisteredAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereRegistrationStatus($value)
- * @method static \Illuminate\Database\Eloquent\Builder<static>|EventRegistration whereUpdatedAt($value)
- * @mixin \Eloquent
- */
 class EventRegistration extends Model
 {
     use HasFactory;
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'registered_at' => 'datetime',
+        'attended_at' => 'datetime',
+    ];
+
+    public const STATUS_REGISTERED = 'registered';
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_ATTENDED = 'attended';
+    public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_NO_SHOW = 'no_show';
+
+    public const VALID_STATUSES = [
+        self::STATUS_REGISTERED,
+        self::STATUS_CONFIRMED,
+        self::STATUS_ATTENDED,
+        self::STATUS_CANCELLED,
+        self::STATUS_NO_SHOW,
+    ];
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class, 'event_id');
+    }
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'account_id');
+    }
+
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class, 'contact_id');
+    }
 }

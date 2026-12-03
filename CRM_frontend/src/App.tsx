@@ -15,6 +15,7 @@ import UsersPage from './features/users/UsersPage';
 import RolesPage from './features/roles/RolesPage';
 import PipelineStagesPage from './features/pipelineStages/PipelineStagesPage';
 import EscalationPoliciesPage from './features/escalationPolicies/EscalationPoliciesPage';
+import { ProgramsEventsPage } from './features/programsEvents/ProgramsEventsPage';
 
 export default function App() {
   return (
@@ -48,6 +49,10 @@ export default function App() {
             </Route>
             <Route element={<ProtectedRoute requiredPermission="tickets.view" />}>
               <Route path="/tickets" element={<TicketsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute requiredPermission={['programs.view', 'events.view']} />}>
+              <Route path="/programs" element={<ProgramsEventsPage initialTab="programs" />} />
+              <Route path="/events" element={<ProgramsEventsPage initialTab="events" />} />
             </Route>
             <Route element={<ProtectedRoute requiredRole="System Administrator" />}>
               <Route path="/pipeline-stages" element={<PipelineStagesPage />} />
