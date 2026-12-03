@@ -23,15 +23,20 @@ export const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const currentStage = opportunity
+    ? opportunity.stage || stages.find((s) => s.id === opportunity.stage_id)
+    : undefined;
+
   React.useEffect(() => {
-    if (opportunity && stages.length > 0) {
-      const currentOrder = opportunity.stage?.display_order ?? 0;
-      const nextStage = stages.find((s) => s.display_order === currentOrder + 1);
+    if (isOpen && opportunity && stages.length > 0) {
+      const currentOrder = currentStage?.display_order ?? 0;
+      const orderedStages = [...stages].sort((a, b) => a.display_order - b.display_order);
+      const nextStage = orderedStages.find((s) => s.display_order > currentOrder);
       setSelectedStageId(nextStage ? nextStage.id : opportunity.stage_id);
       setNotes('');
       setError(null);
     }
-  }, [opportunity, stages, isOpen]);
+  }, [opportunity, currentStage, stages, isOpen]);
 
   if (!isOpen || !opportunity) return null;
 
@@ -91,7 +96,7 @@ export const StageTransitionModal: React.FC<StageTransitionModalProps> = ({
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 flex items-center justify-between text-xs">
             <div>
               <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider block">Current</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-300">{opportunity.stage?.stage_name}</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-300">{currentStage?.stage_name}</span>
             </div>
             <ArrowRight className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <div className="text-right">
