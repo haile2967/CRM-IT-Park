@@ -15,12 +15,14 @@ interface ContactModalProps {
   onSaved: (contact: Contact) => void;
 }
 
+const EMPTY_ACCOUNTS: Account[] = [];
+
 export const ContactModal: React.FC<ContactModalProps> = ({
   isOpen,
   onClose,
   contactToEdit,
   targetAccount,
-  accounts = [],
+  accounts = EMPTY_ACCOUNTS,
   onSaved,
 }) => {
   const isEditing = Boolean(contactToEdit);
@@ -36,7 +38,11 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const firstAccountId = accounts[0]?.id;
+
   useEffect(() => {
+    if (!isOpen) return;
+
     if (contactToEdit) {
       setAccountId(contactToEdit.account_id);
       setFirstName(contactToEdit.first_name);
@@ -47,7 +53,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
       setIsPrimary(contactToEdit.is_primary);
       setErrorMessage(null);
     } else {
-      setAccountId(targetAccount?.id || (accounts[0]?.id || ''));
+      setAccountId(targetAccount?.id || firstAccountId || '');
       setFirstName('');
       setLastName('');
       setRoleTitle('Liaison / Director');
@@ -56,7 +62,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({
       setIsPrimary(false);
       setErrorMessage(null);
     }
-  }, [contactToEdit, targetAccount, accounts, isOpen]);
+  }, [isOpen, contactToEdit, targetAccount, firstAccountId]);
 
   if (!isOpen) return null;
 
