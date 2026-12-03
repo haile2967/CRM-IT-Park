@@ -40,7 +40,7 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
   const { can } = usePermission();
   const canEditAccount = can('accounts.edit');
   const canCreateContact = can('contacts.create');
-  const [activeTab, setActiveTab] = useState<'profile' | 'contacts' | 'deals'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'contacts' | 'deals' | 'programs'>('profile');
 
   if (!isOpen || !account) return null;
 
@@ -131,6 +131,20 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
             <span>Deals & Leases</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
               {opportunities.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('programs')}
+            className={`py-3 border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'programs'
+                ? 'border-cyan-600 text-cyan-600 dark:text-cyan-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <span>Programs & Events</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
+              {(account.program_applications?.length ?? 0) + (account.event_registrations?.length ?? 0)}
             </span>
           </button>
         </div>
@@ -347,6 +361,59 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* TAB 4: PROGRAMS & EVENTS */}
+          {activeTab === 'programs' && (
+            <div className="space-y-5 text-xs">
+              <div className="space-y-2.5">
+                <span className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider block">
+                  Program Applications ({account.program_applications?.length ?? 0})
+                </span>
+                {!account.program_applications?.length ? (
+                  <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-center">
+                    No program enrollments recorded.
+                  </div>
+                ) : (
+                  account.program_applications.map((app) => (
+                    <div key={app.id} className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0b1120] flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 block">{app.program?.program_name}</span>
+                        <span className="text-[11px] text-slate-500">{app.program?.program_type} • Applied {app.application_date}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300">
+                        {app.status}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <span className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider block">
+                  Event Registrations ({account.event_registrations?.length ?? 0})
+                </span>
+                {!account.event_registrations?.length ? (
+                  <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-center">
+                    No event registrations recorded.
+                  </div>
+                ) : (
+                  account.event_registrations.map((reg) => (
+                    <div key={reg.id} className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0b1120] flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 block">{reg.event?.event_name}</span>
+                        <span className="text-[11px] text-slate-500">
+                          {reg.event?.event_type || 'Event'} • {reg.event?.start_datetime ? new Date(reg.event.start_datetime).toLocaleDateString() : ''}
+                        </span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 capitalize">
+                        {reg.registration_status}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           )}
         </div>

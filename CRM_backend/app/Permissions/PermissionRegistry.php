@@ -4,8 +4,10 @@ namespace App\Permissions;
 
 use App\Permissions\Modules\AccountPermissions;
 use App\Permissions\Modules\ContactPermissions;
+use App\Permissions\Modules\EventPermissions;
 use App\Permissions\Modules\LeadPermissions;
 use App\Permissions\Modules\OpportunityPermissions;
+use App\Permissions\Modules\ProgramPermissions;
 use App\Permissions\Modules\RolePermissions;
 use App\Permissions\Modules\TicketPermissions;
 use App\Permissions\Modules\UserPermissions;
@@ -24,6 +26,8 @@ class PermissionRegistry
         ContactPermissions::class,
         OpportunityPermissions::class,
         TicketPermissions::class,
+        ProgramPermissions::class,
+        EventPermissions::class,
         UserPermissions::class,
         RolePermissions::class,
     ];

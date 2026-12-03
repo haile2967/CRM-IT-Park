@@ -76,6 +76,22 @@ class Account extends Model
     }
 
     /**
+     * Program applications (incubation, training, workshops).
+     */
+    public function programApplications(): HasMany
+    {
+        return $this->hasMany(ProgramApplication::class, 'account_id');
+    }
+
+    /**
+     * Event registrations and attendance.
+     */
+    public function eventRegistrations(): HasMany
+    {
+        return $this->hasMany(EventRegistration::class, 'account_id');
+    }
+
+    /**
      * Scope query to records visible to the authenticated user's role.
      * System Admin & CRM Manager see all; BDO sees assigned accounts.
      */

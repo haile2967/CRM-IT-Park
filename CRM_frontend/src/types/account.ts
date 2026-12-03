@@ -47,6 +47,18 @@ export interface Account {
   contacts_count?: number;
   opportunities_count?: number;
   tickets_count?: number;
+  program_applications?: Array<{
+    id: number;
+    status: string;
+    application_date: string;
+    program?: { id: number; program_name: string; program_type: string; is_commercial?: boolean };
+  }>;
+  event_registrations?: Array<{
+    id: number;
+    registration_status: string;
+    registered_at: string;
+    event?: { id: number; event_name: string; event_type?: string; start_datetime: string; location?: string };
+  }>;
 }
 
 export interface AccountMetrics {
