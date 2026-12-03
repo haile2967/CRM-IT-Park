@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ContactController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\OpportunityController;
 use App\Http\Controllers\Api\EscalationPolicyController;
@@ -111,6 +112,9 @@ $registerRoutes = function () {
             Route::patch('/{contact}/primary', [ContactController::class, 'setPrimary'])->middleware('permission:contacts.edit');
             Route::delete('/{contact}', [ContactController::class, 'destroy'])->middleware('permission:contacts.delete');
         });
+
+        // Dashboard Overview (Permission-aware live metrics & feeds)
+        Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
 
         // Leads Pipeline Management
         Route::prefix('leads')->group(function () {

@@ -1,444 +1,355 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   Users2,
   Building2,
   Briefcase,
-  TicketCheck,
-  TrendingUp,
-  Plus,
-  ArrowRight,
-  Clock,
-  Calendar,
-  AlertCircle,
-  FileText,
-  PhoneCall,
-  UserCheck,
-  CheckCircle2,
+  Headphones,
+  CalendarCheck,
+  GraduationCap,
+  RefreshCw,
+  AlertTriangle,
 } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
-import { usePermission } from '../../hooks/usePermission';
-import Can from '../../components/auth/Can';
 import AppShell from '../../components/layout/AppShell';
-import Button from '../../components/ui/Button';
-import Badge from '../../components/ui/Badge';
-import { apiClient } from '../../services/api';
+import { useAuth } from '../../hooks/useAuth';
+import { dashboardService } from '../../services/dashboardService';
+import type { DashboardOverview } from '../../types/dashboard';
+import { KpiCard, type KpiCardProps } from '../../components/dashboard/KpiCard';
+import { WidgetCard } from '../../components/dashboard/WidgetCard';
+import { PipelineValueChart } from '../../components/dashboard/PipelineValueChart';
+import { ActionFeedWidget, type FeedItem } from '../../components/dashboard/ActionFeedWidget';
 
-export const DashboardPage: React.FC = () => {
+export default function DashboardPage() {
   const { user } = useAuth();
-  const { can } = usePermission();
-  const navigate = useNavigate();
+  const [overview, setOverview] = useState<DashboardOverview>({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [oppChartMode, setOppChartMode] = useState<'value' | 'count'>('value');
 
-  const [leadMetrics, setLeadMetrics] = useState<{
-    total: number;
-    new: number;
-    contacted: number;
-    qualified: number;
-    converted: number;
-    conversion_rate_pct: number;
-  } | null>(null);
+  const fetchOverview = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const data = await dashboardService.getOverview();
+      setOverview(data);
+    } catch (err) {
+      console.error('Failed to load dashboard overview:', err);
+      setError('Could not load live dashboard metrics.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!can('leads.view')) return;
-    apiClient
-      .get('/leads/metrics')
-      .then((res) => {
-        if (res.data?.success && res.data?.data) {
-          setLeadMetrics(res.data.data);
-        }
-      })
-      .catch(() => {
-        // Fall back gracefully if server is busy or offline
-      });
-  }, [can]);
+    fetchOverview();
+  }, [fetchOverview]);
+
+  const formatCurrency = (val: number = 0) => {
+    if (val >= 1000000) return `ETB ${(val / 1000000).toFixed(2)}M`;
+    if (val >= 1000) return `ETB ${(val / 1000).toFixed(1)}k`;
+    return `ETB ${val.toLocaleString()}`;
+  };
 
   const displayName =
     user?.first_name && user.first_name.toLowerCase() !== 'system'
       ? `${user.first_name} ${user.last_name || ''}`.trim()
-      : (user?.full_name || 'System Administrator');
+      : user?.full_name || 'System Administrator';
 
-  const metrics = [
-    {
+  // Role-adaptive KPI cards built from live overview slices
+  const kpiCards: KpiCardProps[] = [];
+
+  if (overview.leads) {
+    kpiCards.push({
       label: 'Active Leads Pipeline',
-      value: leadMetrics?.total ? String(leadMetrics.total) : '142',
-      change: '+12.4%',
-      period: 'vs last month',
+      value: overview.leads.total,
+      badgeText: `${overview.leads.conversion_rate}% converted`,
+      badgeTone: 'cyan',
+      subtitle: `${overview.leads.qualified} qualified`,
       icon: Users2,
-      iconColor: 'text-cyan-600 dark:text-cyan-400',
-      iconBg: 'bg-cyan-50 dark:bg-cyan-950/40 border-cyan-100 dark:border-cyan-800/40',
-    },
-    {
+      to: '/leads',
+    });
+  }
+
+  if (overview.opportunities) {
+    kpiCards.push({
+      label: 'Open Pipeline Value',
+      value: formatCurrency(overview.opportunities.open_value),
+      badgeText: `${overview.opportunities.open_count} open deals`,
+      badgeTone: 'amber',
+      subtitle: `Forecast: ${formatCurrency(overview.opportunities.weighted_forecast)}`,
+      icon: Briefcase,
+      iconClassName: 'text-amber-600 dark:text-amber-400',
+      iconBgClassName: 'bg-amber-50 dark:bg-amber-950/40 border-amber-100 dark:border-amber-800/40',
+      to: '/opportunities',
+    });
+  }
+
+  if (overview.accounts) {
+    kpiCards.push({
       label: 'Corporate Accounts',
-      value: '68',
-      change: '+4 new',
-      period: 'this quarter',
+      value: overview.accounts.total,
+      badgeText: `${overview.accounts.by_type.length} categories`,
+      badgeTone: 'emerald',
+      subtitle: 'Active directory',
       icon: Building2,
-      iconColor: 'text-sky-600 dark:text-sky-400',
-      iconBg: 'bg-sky-50 dark:bg-sky-950/40 border-sky-100 dark:border-sky-800/40',
-    },
-    {
-      label: 'Open Deals & Grants',
-      value: 'ETB 24.8M',
-      change: '18 Deals',
-      period: 'in negotiation',
-      icon: Briefcase,
-      iconColor: 'text-amber-600 dark:text-amber-400',
-      iconBg: 'bg-amber-50 dark:bg-amber-950/40 border-amber-100 dark:border-amber-800/40',
-    },
-    {
-      label: 'SLA Response Rate',
-      value: '99.2%',
-      change: 'Target 99%',
-      period: '0 active breaches',
-      icon: TicketCheck,
-      iconColor: 'text-purple-600 dark:text-purple-400',
-      iconBg: 'bg-purple-50 dark:bg-purple-950/40 border-purple-100 dark:border-purple-800/40',
-    },
-  ];
+      iconClassName: 'text-emerald-600 dark:text-emerald-400',
+      iconBgClassName: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-800/40',
+      to: '/accounts',
+    });
+  }
 
-  const pipelineStages = [
-    {
-      name: 'New Inbound Lead',
-      count: leadMetrics?.new ?? 42,
-      pct: 100,
-      barGradient: 'bg-gradient-to-r from-cyan-500 to-teal-400',
-    },
-    {
-      name: 'Contacted & Discovery',
-      count: leadMetrics?.contacted ?? 36,
-      pct: 85,
-      barGradient: 'bg-gradient-to-r from-teal-500 to-cyan-400',
-    },
-    {
-      name: 'Proposal / Due Diligence',
-      count: leadMetrics?.qualified ?? 24,
-      pct: 57,
-      barGradient: 'bg-gradient-to-r from-sky-500 to-blue-500',
-    },
-    {
-      name: 'Incubation Agreement',
-      count: 18,
-      pct: 42,
-      barGradient: 'bg-gradient-to-r from-blue-500 to-indigo-500',
-    },
-    {
-      name: 'Active Park Tenant',
-      count: leadMetrics?.converted ?? 12,
-      pct: 28,
-      barGradient: 'bg-gradient-to-r from-slate-600 to-slate-500 dark:from-slate-600 dark:to-slate-400',
-    },
-  ];
+  if (overview.tickets) {
+    const activeTickets = overview.tickets.open + overview.tickets.in_progress;
+    kpiCards.push({
+      label: 'Active Support Tickets',
+      value: activeTickets,
+      badgeText: overview.tickets.escalated > 0 ? `${overview.tickets.escalated} escalated` : `${overview.tickets.unassigned} unassigned`,
+      badgeTone: overview.tickets.escalated > 0 ? 'rose' : 'purple',
+      subtitle: `${overview.tickets.resolved} resolved`,
+      icon: Headphones,
+      iconClassName: 'text-purple-600 dark:text-purple-400',
+      iconBgClassName: 'bg-purple-50 dark:bg-purple-950/40 border-purple-100 dark:border-purple-800/40',
+      to: '/tickets',
+    });
+  }
 
-  const recentActivities = [
-    {
-      id: 1,
-      title: 'New Lead Inbound',
-      organization: 'Ethio-Fintech Global',
-      description: 'Applied for incubation space (Tier 1)',
-      time: '15m ago',
-      icon: FileText,
-      iconColor: 'text-cyan-600 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 border-cyan-100 dark:border-cyan-800/40',
-    },
-    {
-      id: 2,
-      title: 'Proposal Submitted',
-      organization: 'East Africa Cloud Technologies',
-      description: '750 sqm data center lease proposal sent',
-      time: '2h ago',
-      icon: Briefcase,
-      iconColor: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border-sky-100 dark:border-sky-800/40',
-    },
-    {
-      id: 3,
-      title: 'Discovery Call Completed',
-      organization: 'Safaricom Enterprise Solutions',
-      description: 'BDO meeting completed with technical lead',
-      time: '4h ago',
-      icon: PhoneCall,
-      iconColor: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border-indigo-100 dark:border-indigo-800/40',
-    },
-    {
-      id: 4,
-      title: 'Tenancy Agreement Signed',
-      organization: 'AfroTech Innovation Hub',
-      description: 'Signed facility onboarding agreement',
-      time: 'Yesterday',
-      icon: UserCheck,
-      iconColor: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 border-teal-100 dark:border-teal-800/40',
-    },
-  ];
+  if (overview.activities && kpiCards.length < 4) {
+    kpiCards.push({
+      label: 'Planned Activities',
+      value: overview.activities.planned,
+      badgeText: overview.activities.overdue > 0 ? `${overview.activities.overdue} overdue` : 'On track',
+      badgeTone: overview.activities.overdue > 0 ? 'rose' : 'cyan',
+      subtitle: `${overview.activities.completed} completed`,
+      icon: CalendarCheck,
+      to: '/activities',
+    });
+  }
 
-  const priorityTasks = [
-    {
-      id: 1,
-      title: 'Qualify 3 new inbound startup applications',
-      due: 'Today',
-      priority: 'High',
-      priorityVariant: 'rose' as const,
-      icon: AlertCircle,
-    },
-    {
-      id: 2,
-      title: 'Send tenant onboarding packet to Safaricom team',
-      due: 'Tomorrow',
-      priority: 'Normal',
-      priorityVariant: 'slate' as const,
-      icon: Clock,
-    },
-    {
-      id: 3,
-      title: 'Review quarterly SLA response compliance report',
-      due: 'In 2 days',
-      priority: 'Normal',
-      priorityVariant: 'slate' as const,
-      icon: Calendar,
-    },
-  ];
+  if (overview.programs_events && kpiCards.length < 4) {
+    kpiCards.push({
+      label: 'Active Park Programs',
+      value: overview.programs_events.active_programs,
+      badgeText: `${overview.programs_events.enrolled_participants} enrolled`,
+      badgeTone: 'emerald',
+      subtitle: `${overview.programs_events.upcoming_events.length} upcoming events`,
+      icon: GraduationCap,
+      to: '/programs',
+    });
+  }
+
+  // Chart datasets
+  const oppStageData =
+    overview.opportunities?.by_stage.map((s) => ({
+      name: s.stage_name,
+      count: s.deals_count,
+      value: s.total_value,
+      color: s.is_closed_won ? '#10b981' : s.is_closed_lost ? '#f43f5e' : undefined,
+    })) || [];
+
+  const leadFunnelData = overview.leads
+    ? [
+        { name: 'New', count: overview.leads.new, color: '#06b6d4' },
+        { name: 'Contacted', count: overview.leads.contacted, color: '#3b82f6' },
+        { name: 'Qualified', count: overview.leads.qualified, color: '#8b5cf6' },
+        { name: 'Converted', count: overview.leads.converted, color: '#10b981' },
+      ]
+    : [];
+
+  // Feed items
+  const ticketItems: FeedItem[] =
+    overview.tickets?.attention_list.map((t) => ({
+      id: t.id,
+      title: t.subject,
+      subtitle: `${t.account?.organization_name || 'Tenant'} • ${t.assignee ? `${t.assignee.first_name} ${t.assignee.last_name}` : 'Unassigned'}`,
+      badge: t.escalated ? 'Escalated' : t.priority,
+      badgeTone: t.escalated || t.priority === 'Urgent' ? 'rose' : t.priority === 'High' ? 'amber' : 'cyan',
+      meta: t.status.replace('_', ' '),
+      to: '/tickets',
+    })) || [];
+
+  const activityItems: FeedItem[] =
+    overview.activities?.upcoming.map((a) => ({
+      id: a.id,
+      title: a.subject,
+      subtitle: a.account?.organization_name || a.lead?.name || a.activity_type,
+      badge: a.priority,
+      badgeTone: a.priority === 'urgent' || a.priority === 'high' ? 'amber' : 'cyan',
+      meta: a.scheduled_at ? new Date(a.scheduled_at).toLocaleDateString() : 'Unscheduled',
+      to: '/activities',
+    })) || [];
+
+  const commItems: FeedItem[] =
+    overview.communications?.recent.map((c) => ({
+      id: c.id,
+      title: c.subject || `${c.communication_type.replace('_', ' ')} log`,
+      subtitle: `${c.account?.organization_name || 'General'} • ${c.user ? `${c.user.first_name} ${c.user.last_name}` : ''}`,
+      badge: c.direction,
+      badgeTone: c.direction === 'inbound' ? 'purple' : 'cyan',
+      meta: new Date(c.communication_at).toLocaleDateString(),
+      to: '/communications',
+    })) || [];
+
+  const eventItems: FeedItem[] =
+    overview.programs_events?.upcoming_events.map((e) => ({
+      id: e.id,
+      title: e.event_name,
+      subtitle: e.location || e.event_type,
+      badge: `${e.registered_count}${e.capacity ? `/${e.capacity}` : ''} reg`,
+      badgeTone: 'emerald',
+      meta: new Date(e.start_datetime).toLocaleDateString(),
+      to: '/events',
+    })) || [];
 
   return (
     <AppShell
-      title="Executive Overview"
-      subtitle="Ethiopian IT Park Central Management Console"
+      title="Executive Dashboard"
+      subtitle="Ethiopian IT Park CRM — Live Pipeline, Support & Ecosystem Overview"
+      fullWidth
     >
       <div className="space-y-6">
-        {/* Welcome Banner (Floating Card Aesthetic) */}
-        <div className="p-6 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200/90 dark:border-slate-800/80 shadow-xs dark:shadow-[0_4px_25px_rgba(0,0,0,0.4)] flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors">
+        {/* Welcome Banner */}
+        <div className="p-6 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200 dark:border-slate-800/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Welcome back, {displayName}
-              </h1>
-              <Badge variant="cyan" size="sm" dot>
-                {user?.role?.role_name || 'Administrator'}
-              </Badge>
-            </div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Welcome back, {displayName}
+            </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Operational overview across tenant relationships, pipeline progression, and SLA performance.
+              Live operational metrics scoped to your role ({user?.role?.role_name || 'Staff'}).
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <Can permission="leads.view">
-              <Button
-                variant="outline"
-                size="sm"
-                rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                onClick={() => navigate('/leads')}
-              >
-                View Pipeline
-              </Button>
-            </Can>
-            <Can permission="leads.create">
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-                onClick={() => navigate('/leads')}
-              >
-                New Inbound Lead
-              </Button>
-            </Can>
-          </div>
+          <button
+            type="button"
+            onClick={fetchOverview}
+            disabled={isLoading}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh Live Data</span>
+          </button>
         </div>
 
-        {/* 4 Primary KPI Metric Cards (Floating Metric Boxes) */}
+        {error && (
+          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Role-Adaptive KPI Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {metrics.map((metric) => {
-            const Icon = metric.icon;
-            return (
-              <div
-                key={metric.label}
-                className="p-5 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200/90 dark:border-slate-800/80 shadow-xs dark:shadow-[0_4px_25px_rgba(0,0,0,0.4)] hover:border-slate-300 dark:hover:border-slate-700/80 transition-all flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {metric.label}
-                  </span>
-                  <div className={`p-2 rounded-xl border ${metric.iconBg} ${metric.iconColor}`}>
-                    <Icon className="w-4 h-4" />
-                  </div>
-                </div>
-
-                <div className="mt-3">
-                  <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight font-mono">
-                    {metric.value}
-                  </div>
-                  <div className="mt-1 flex items-center gap-1.5 text-xs">
-                    <span className="inline-flex items-center font-medium text-cyan-600 dark:text-cyan-400 font-mono">
-                      <TrendingUp className="w-3 h-3 mr-0.5 inline" />
-                      {metric.change}
-                    </span>
-                    <span className="text-slate-300 dark:text-slate-700">·</span>
-                    <span className="text-slate-500 dark:text-slate-400">{metric.period}</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {isLoading && kpiCards.length === 0
+            ? [1, 2, 3, 4].map((i) => (
+                <KpiCard key={i} label="Loading..." value="—" icon={Users2} isLoading />
+              ))
+            : kpiCards.map((card) => <KpiCard key={card.label} {...card} isLoading={isLoading} />)}
         </div>
 
-        {/* Main Grid: Pipeline Funnel & CRM Business Widgets */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Pipeline Funnel Stage Distribution (2 cols) */}
-          <div className="lg:col-span-2 p-6 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200/90 dark:border-slate-800/80 shadow-xs dark:shadow-[0_4px_25px_rgba(0,0,0,0.4)] space-y-6 flex flex-col justify-between transition-colors">
-            <div className="space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
-                    Startup & Enterprise Onboarding Funnel
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Progression across official Ethiopian IT Park onboarding stages
-                  </p>
+        {/* Charts Row */}
+        {(overview.opportunities || overview.leads) && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {overview.opportunities && (
+              <WidgetCard
+                title="Opportunity Pipeline by Stage"
+                subtitle={`Won revenue: ${formatCurrency(overview.opportunities.won_value)} (${overview.opportunities.won_count} deals)`}
+                actionLabel="Open Pipeline"
+                actionTo="/opportunities"
+                isLoading={isLoading}
+                className={overview.leads ? 'lg:col-span-2' : 'lg:col-span-3'}
+              >
+                <div className="flex items-center justify-end gap-1.5 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => setOppChartMode('value')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                      oppChartMode === 'value'
+                        ? 'bg-cyan-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Value (ETB)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOppChartMode('count')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                      oppChartMode === 'count'
+                        ? 'bg-cyan-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Deal Count
+                  </button>
                 </div>
-                <Badge variant="cyan" size="sm">
-                  Current Cycle
-                </Badge>
-              </div>
+                <PipelineValueChart data={oppStageData} mode={oppChartMode} />
+              </WidgetCard>
+            )}
 
-              <div className="space-y-4 pt-1">
-                {pipelineStages.map((stage) => (
-                  <div key={stage.name} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
-                        {stage.name}
-                      </span>
-                      <span className="font-mono text-slate-500 dark:text-slate-400">
-                        {stage.count} entities
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800/90 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${stage.barGradient} transition-all duration-500 shadow-xs`}
-                        style={{ width: `${stage.pct}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Funnel Health Footer */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850/60 dark:bg-[#0b1120] border border-slate-100 dark:border-slate-800/80">
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-mono block">
-                  Conversion Rate
-                </span>
-                <span className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5 block">
-                  {leadMetrics?.conversion_rate_pct ? `${leadMetrics.conversion_rate_pct}%` : '28.6%'}
-                </span>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850/60 dark:bg-[#0b1120] border border-slate-100 dark:border-slate-800/80">
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-mono block">
-                  Avg. Qualification
-                </span>
-                <span className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5 block">
-                  4.2 Days
-                </span>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850/60 dark:bg-[#0b1120] border border-slate-100 dark:border-slate-800/80">
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-mono block">
-                  SLA Compliance
-                </span>
-                <span className="text-sm font-bold text-cyan-600 dark:text-cyan-400 font-mono mt-0.5 block">
-                  100% Target
-                </span>
-              </div>
-            </div>
+            {overview.leads && (
+              <WidgetCard
+                title="Lead Conversion Funnel"
+                subtitle={`${overview.leads.total} total leads • ${overview.leads.conversion_rate}% converted`}
+                actionLabel="View Leads"
+                actionTo="/leads"
+                isLoading={isLoading}
+                className={overview.opportunities ? '' : 'lg:col-span-3'}
+              >
+                <PipelineValueChart data={leadFunnelData} mode="count" height={288} />
+              </WidgetCard>
+            )}
           </div>
+        )}
 
-          {/* Right Column: CRM Business Widgets */}
-          <div className="space-y-6">
-            {/* Widget 1: Recent Relationship Activity */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200/90 dark:border-slate-800/80 shadow-xs dark:shadow-[0_4px_25px_rgba(0,0,0,0.4)] space-y-4 transition-colors">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
-                    Recent Activity
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Live tenant & deal updates</p>
-                </div>
-                <CheckCircle2 className="w-4 h-4 text-cyan-500" />
-              </div>
+        {/* Actionable Live Feeds */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {overview.tickets && (
+            <WidgetCard
+              title="Tickets Needing Attention"
+              subtitle={`${overview.tickets.unassigned} unassigned • ${overview.tickets.escalated} escalated`}
+              actionLabel="Support Queue"
+              actionTo="/tickets"
+              isLoading={isLoading}
+            >
+              <ActionFeedWidget items={ticketItems} emptyMessage="No open or escalated support tickets." />
+            </WidgetCard>
+          )}
 
-              <div className="space-y-3">
-                {recentActivities.map((act) => {
-                  const Icon = act.icon;
-                  return (
-                    <div
-                      key={act.id}
-                      className="flex items-start gap-3 text-xs p-1.5 -mx-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
-                    >
-                      <div className={`p-2 rounded-xl border shrink-0 ${act.iconColor}`}>
-                        <Icon className="w-3.5 h-3.5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                            {act.organization}
-                          </p>
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono shrink-0 ml-2">
-                            {act.time}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {act.description}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {overview.activities && (
+            <WidgetCard
+              title="Upcoming Activities & Tasks"
+              subtitle={`${overview.activities.planned} planned • ${overview.activities.overdue} overdue`}
+              actionLabel="All Activities"
+              actionTo="/activities"
+              isLoading={isLoading}
+            >
+              <ActionFeedWidget items={activityItems} emptyMessage="No planned activities or follow-ups." />
+            </WidgetCard>
+          )}
 
-            {/* Widget 2: Priority Tasks & Follow-ups */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200/90 dark:border-slate-800/80 shadow-xs dark:shadow-[0_4px_25px_rgba(0,0,0,0.4)] space-y-4 transition-colors">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
-                    Priority Action Items
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Pending tasks requiring review
-                  </p>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold border border-slate-200 dark:border-slate-700/60">
-                  {priorityTasks.length} Pending
-                </span>
-              </div>
+          {overview.communications && (
+            <WidgetCard
+              title="Recent Customer Communications"
+              subtitle={`${overview.communications.total} total interaction logs`}
+              actionLabel="Communication Log"
+              actionTo="/communications"
+              isLoading={isLoading}
+            >
+              <ActionFeedWidget items={commItems} emptyMessage="No communications logged yet." />
+            </WidgetCard>
+          )}
 
-              <div className="space-y-2.5">
-                {priorityTasks.map((task) => {
-                  const Icon = task.icon;
-                  return (
-                    <div
-                      key={task.id}
-                      className="p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:border-slate-200 dark:hover:border-slate-700/80 bg-slate-50/60 dark:bg-[#0b1120]/70 transition-colors flex items-start justify-between gap-2.5 text-xs"
-                    >
-                      <div className="flex items-start gap-2.5 min-w-0">
-                        <Icon className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-medium text-slate-800 dark:text-slate-200 leading-snug">
-                            {task.title}
-                          </p>
-                          <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5 block">
-                            Due {task.due}
-                          </span>
-                        </div>
-                      </div>
-                      <Badge variant={task.priorityVariant} size="sm">
-                        {task.priority}
-                      </Badge>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          {overview.programs_events && (
+            <WidgetCard
+              title="Upcoming Park Events & Cohorts"
+              subtitle={`${overview.programs_events.active_programs} active programs • ${overview.programs_events.enrolled_participants} enrolled`}
+              actionLabel="View Events"
+              actionTo="/events"
+              isLoading={isLoading}
+            >
+              <ActionFeedWidget items={eventItems} emptyMessage="No upcoming scheduled events." />
+            </WidgetCard>
+          )}
         </div>
       </div>
     </AppShell>
   );
-};
-
-export default DashboardPage;
+}
