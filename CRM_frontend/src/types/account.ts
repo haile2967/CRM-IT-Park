@@ -59,6 +59,24 @@ export interface Account {
     registered_at: string;
     event?: { id: number; event_name: string; event_type?: string; start_datetime: string; location?: string };
   }>;
+  activities?: Array<{
+    id: number;
+    activity_type: string;
+    subject: string;
+    status: string;
+    scheduled_at?: string | null;
+    user?: { id: number; first_name: string; last_name: string } | null;
+  }>;
+  communications?: Array<{
+    id: number;
+    communication_type: string;
+    direction?: string;
+    subject?: string | null;
+    content: string;
+    outcome?: string | null;
+    communication_at: string;
+    user?: { id: number; first_name: string; last_name: string } | null;
+  }>;
 }
 
 export interface AccountMetrics {

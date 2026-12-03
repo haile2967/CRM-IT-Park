@@ -76,6 +76,14 @@ class Account extends Model
     }
 
     /**
+     * Logged communications (calls, emails, messages, notes).
+     */
+    public function communications(): HasMany
+    {
+        return $this->hasMany(Communication::class, 'account_id');
+    }
+
+    /**
      * Program applications (incubation, training, workshops).
      */
     public function programApplications(): HasMany

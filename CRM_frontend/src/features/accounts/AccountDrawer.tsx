@@ -19,6 +19,8 @@ import {
 import { usePermission } from '../../hooks/usePermission';
 import type { Account } from '../../types/account';
 import type { Contact } from '../../types/contact';
+import { ActivityModal } from '../activitiesComms/ActivityModal';
+import { CommunicationModal } from '../activitiesComms/CommunicationModal';
 
 interface AccountDrawerProps {
   isOpen: boolean;
@@ -40,7 +42,11 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
   const { can } = usePermission();
   const canEditAccount = can('accounts.edit');
   const canCreateContact = can('contacts.create');
-  const [activeTab, setActiveTab] = useState<'profile' | 'contacts' | 'deals' | 'programs'>('profile');
+  const canCreateActivity = can('activities.create');
+  const canCreateComm = can('communications.create');
+  const [activeTab, setActiveTab] = useState<'profile' | 'contacts' | 'deals' | 'programs' | 'activity'>('profile');
+  const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
+  const [isCommModalOpen, setIsCommModalOpen] = useState(false);
 
   if (!isOpen || !account) return null;
 
@@ -145,6 +151,20 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
             <span>Programs & Events</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
               {(account.program_applications?.length ?? 0) + (account.event_registrations?.length ?? 0)}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('activity')}
+            className={`py-3 border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'activity'
+                ? 'border-cyan-600 text-cyan-600 dark:text-cyan-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <span>Activity & Comms</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
+              {(account.activities?.length ?? 0) + (account.communications?.length ?? 0)}
             </span>
           </button>
         </div>
@@ -416,6 +436,82 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
               </div>
             </div>
           )}
+
+          {/* TAB 5: ACTIVITY & COMMUNICATIONS */}
+          {activeTab === 'activity' && (
+            <div className="space-y-5 text-xs">
+              <div className="flex items-center gap-2 flex-wrap">
+                {canCreateActivity && (
+                  <button
+                    type="button"
+                    onClick={() => setIsActivityModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Schedule Activity</span>
+                  </button>
+                )}
+                {canCreateComm && (
+                  <button
+                    type="button"
+                    onClick={() => setIsCommModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-cyan-600" />
+                    <span>Log Communication</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <span className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider block">
+                  Communications ({account.communications?.length ?? 0})
+                </span>
+                {!account.communications?.length ? (
+                  <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-center">
+                    No communications logged yet.
+                  </div>
+                ) : (
+                  account.communications.map((c) => (
+                    <div key={c.id} className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0b1120] space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">
+                          {c.subject || c.communication_type.replace('_', ' ')}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          {new Date(c.communication_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300">{c.content}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <span className="font-bold text-slate-900 dark:text-slate-200 uppercase tracking-wider block">
+                  Activities ({account.activities?.length ?? 0})
+                </span>
+                {!account.activities?.length ? (
+                  <div className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-center">
+                    No activities recorded.
+                  </div>
+                ) : (
+                  account.activities.map((a) => (
+                    <div key={a.id} className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-[#0b1120] flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100 block">{a.subject}</span>
+                        <span className="text-[11px] text-slate-500 capitalize">{a.activity_type.replace('_', ' ')}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 capitalize">
+                        {a.status.replace('_', ' ')}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
@@ -440,6 +536,20 @@ export const AccountDrawer: React.FC<AccountDrawerProps> = ({
           </button>
         </div>
       </div>
+
+      <ActivityModal
+        isOpen={isActivityModalOpen}
+        defaultAccountId={account.id}
+        onClose={() => setIsActivityModalOpen(false)}
+        onSaved={() => {}}
+      />
+
+      <CommunicationModal
+        isOpen={isCommModalOpen}
+        defaultAccountId={account.id}
+        onClose={() => setIsCommModalOpen(false)}
+        onSaved={() => {}}
+      />
     </div>
   );
 };
