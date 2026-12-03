@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\OpportunityController;
@@ -168,6 +170,24 @@ $registerRoutes = function () {
         });
         Route::put('/event-registrations/{registration}', [EventController::class, 'updateRegistration'])->middleware('permission:events.manage_registrations');
         Route::delete('/event-registrations/{registration}', [EventController::class, 'destroyRegistration'])->middleware('permission:events.manage_registrations');
+
+        // Activity Management (§5.5)
+        Route::prefix('activities')->group(function () {
+            Route::get('/metrics', [ActivityController::class, 'metrics'])->middleware('permission:activities.view');
+            Route::get('/', [ActivityController::class, 'index'])->middleware('permission:activities.view');
+            Route::post('/', [ActivityController::class, 'store'])->middleware('permission:activities.create');
+            Route::put('/{activity}', [ActivityController::class, 'update'])->middleware('permission:activities.edit');
+            Route::patch('/{activity}/complete', [ActivityController::class, 'complete'])->middleware('permission:activities.edit');
+            Route::delete('/{activity}', [ActivityController::class, 'destroy'])->middleware('permission:activities.delete');
+        });
+
+        // Communication Management (§5.7)
+        Route::prefix('communications')->group(function () {
+            Route::get('/', [CommunicationController::class, 'index'])->middleware('permission:communications.view');
+            Route::post('/', [CommunicationController::class, 'store'])->middleware('permission:communications.create');
+            Route::put('/{communication}', [CommunicationController::class, 'update'])->middleware('permission:communications.edit');
+            Route::delete('/{communication}', [CommunicationController::class, 'destroy'])->middleware('permission:communications.delete');
+        });
 
         // User Directory & Mutations (Protected by Granular Permissions)
         Route::middleware('permission:users.view')->group(function () {

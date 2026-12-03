@@ -3,6 +3,8 @@
 namespace App\Permissions;
 
 use App\Permissions\Modules\AccountPermissions;
+use App\Permissions\Modules\ActivityPermissions;
+use App\Permissions\Modules\CommunicationPermissions;
 use App\Permissions\Modules\ContactPermissions;
 use App\Permissions\Modules\EventPermissions;
 use App\Permissions\Modules\LeadPermissions;
@@ -28,6 +30,8 @@ class PermissionRegistry
         TicketPermissions::class,
         ProgramPermissions::class,
         EventPermissions::class,
+        ActivityPermissions::class,
+        CommunicationPermissions::class,
         UserPermissions::class,
         RolePermissions::class,
     ];

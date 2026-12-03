@@ -147,7 +147,8 @@ class AccountController extends Controller
             'contacts' => fn($q) => $q->orderBy('is_primary', 'desc')->orderBy('first_name'),
             'opportunities.stage',
             'tickets' => fn($q) => $q->limit(10),
-            'activities' => fn($q) => $q->orderBy('created_at', 'desc')->limit(10),
+            'activities' => fn($q) => $q->with('user:id,first_name,last_name')->orderBy('created_at', 'desc')->limit(15),
+            'communications' => fn($q) => $q->with(['user:id,first_name,last_name', 'contact:id,first_name,last_name'])->orderBy('communication_at', 'desc')->limit(20),
             'programApplications' => fn($q) => $q->with(['program', 'contact:id,first_name,last_name', 'opportunity:id,status,value'])->orderBy('application_date', 'desc'),
             'eventRegistrations' => fn($q) => $q->with(['event', 'contact:id,first_name,last_name'])->orderBy('registered_at', 'desc'),
         ]);

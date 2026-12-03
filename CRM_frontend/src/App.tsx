@@ -15,7 +15,10 @@ import UsersPage from './features/users/UsersPage';
 import RolesPage from './features/roles/RolesPage';
 import PipelineStagesPage from './features/pipelineStages/PipelineStagesPage';
 import EscalationPoliciesPage from './features/escalationPolicies/EscalationPoliciesPage';
-import { ProgramsEventsPage } from './features/programsEvents/ProgramsEventsPage';
+import { ProgramsPage } from './features/programsEvents/ProgramsPage';
+import { EventsPage } from './features/programsEvents/EventsPage';
+import { ActivitiesPage } from './features/activitiesComms/ActivitiesPage';
+import { CommunicationsPage } from './features/activitiesComms/CommunicationsPage';
 
 export default function App() {
   return (
@@ -50,9 +53,17 @@ export default function App() {
             <Route element={<ProtectedRoute requiredPermission="tickets.view" />}>
               <Route path="/tickets" element={<TicketsPage />} />
             </Route>
-            <Route element={<ProtectedRoute requiredPermission={['programs.view', 'events.view']} />}>
-              <Route path="/programs" element={<ProgramsEventsPage initialTab="programs" />} />
-              <Route path="/events" element={<ProgramsEventsPage initialTab="events" />} />
+            <Route element={<ProtectedRoute requiredPermission="programs.view" />}>
+              <Route path="/programs" element={<ProgramsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute requiredPermission="events.view" />}>
+              <Route path="/events" element={<EventsPage />} />
+            </Route>
+            <Route element={<ProtectedRoute requiredPermission="activities.view" />}>
+              <Route path="/activities" element={<ActivitiesPage />} />
+            </Route>
+            <Route element={<ProtectedRoute requiredPermission="communications.view" />}>
+              <Route path="/communications" element={<CommunicationsPage />} />
             </Route>
             <Route element={<ProtectedRoute requiredRole="System Administrator" />}>
               <Route path="/pipeline-stages" element={<PipelineStagesPage />} />
