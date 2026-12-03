@@ -107,6 +107,7 @@ class OpportunityController extends Controller
             ->with([
                 'account:id,organization_name,industry,location',
                 'owner:id,first_name,last_name,email',
+                'stage:id,stage_name,display_order,is_closed_won,is_closed_lost',
                 'opportunityType:id,type_name',
             ]);
 
