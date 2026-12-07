@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\OpportunityController;
 use App\Http\Controllers\Api\EscalationPolicyController;
+use App\Http\Controllers\Api\GlobalSearchController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\PermissionController;
@@ -115,6 +116,9 @@ $registerRoutes = function () {
 
         // Dashboard Overview (Permission-aware live metrics & feeds)
         Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
+
+        // Global Command Palette Search
+        Route::get('/search', [GlobalSearchController::class, 'search']);
 
         // Leads Pipeline Management
         Route::prefix('leads')->group(function () {

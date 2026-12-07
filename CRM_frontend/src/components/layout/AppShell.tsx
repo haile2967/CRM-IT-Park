@@ -33,6 +33,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { usePermission } from '../../hooks/usePermission';
 import { ItParkBrandLockup, ItParkGlobeEmblem } from '../common/ItParkLogo';
+import { GlobalSearchModal } from '../common/GlobalSearchModal';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 type LanguageCode = 'en' | 'am';
@@ -146,6 +147,18 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Sidebar collapse state
   const [isCollapsed, setIsCollapsed] = useState(() => {
@@ -434,13 +447,17 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <div className="flex items-center gap-3">
             {/* Quick Search Cue */}
-            <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 text-slate-500 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            >
               <Search className="w-3.5 h-3.5 text-slate-400" />
               <span>{t.searchPlaceholder}</span>
               <kbd className="px-1.5 py-0.5 text-[10px] bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm font-mono text-slate-600 dark:text-slate-300 shadow-2xs">
                 ⌘K
               </kbd>
-            </div>
+            </button>
 
             {/* Notification Bell */}
             <button
@@ -619,6 +636,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           {children}
         </main>
       </div>
+
+      <GlobalSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </div>
   );
 };
