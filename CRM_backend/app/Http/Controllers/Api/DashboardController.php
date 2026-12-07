@@ -13,6 +13,7 @@ use App\Models\PipelineStage;
 use App\Models\Program;
 use App\Models\ProgramApplication;
 use App\Models\Ticket;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,11 +24,23 @@ class DashboardController extends Controller
         $user = $request->user();
         $data = [];
 
-        // 1. Leads Summary
+        // 1. Leads Summary & Lead Sources
         if ($user->can('leads.view')) {
             $leadsBase = Lead::query()->visibleTo($user);
             $totalLeads = (clone $leadsBase)->count();
             $convertedLeads = (clone $leadsBase)->where('status', Lead::STATUS_CONVERTED)->count();
+
+            $bySource = (clone $leadsBase)
+                ->leftJoin('lead_sources', 'leads.source_id', '=', 'lead_sources.id')
+                ->selectRaw("COALESCE(lead_sources.source_name, 'Direct / Other') as source_name, count(*) as count")
+                ->groupBy('lead_sources.source_name')
+                ->orderByDesc('count')
+                ->limit(6)
+                ->get()
+                ->map(fn($row) => [
+                    'name' => $row->source_name,
+                    'count' => (int) $row->count,
+                ])->values();
 
             $data['leads'] = [
                 'total' => $totalLeads,
@@ -37,20 +50,31 @@ class DashboardController extends Controller
                 'converted' => $convertedLeads,
                 'unqualified' => (clone $leadsBase)->where('status', Lead::STATUS_UNQUALIFIED)->count(),
                 'conversion_rate' => $totalLeads > 0 ? round(($convertedLeads / $totalLeads) * 100, 1) : 0,
+                'by_source' => $bySource,
             ];
         }
 
-        // 2. Opportunities & Pipeline Stage Breakdown
+        // 2. Opportunities, Monthly Trend, Win Rate, Avg Deal Size & Top Reps
         if ($user->can('opportunities.view')) {
             $oppBase = Opportunity::query()->visibleTo($user);
-            $openOpps = (clone $oppBase)->where('status', 'open')->get();
-            $wonOpps = (clone $oppBase)->where('status', 'closed_won');
+            $allVisibleOpps = (clone $oppBase)->with(['owner:id,first_name,last_name,email', 'owner.roles'])->get();
+            $openOpps = $allVisibleOpps->where('status', 'open');
+            $wonOpps = $allVisibleOpps->where('status', 'closed_won');
+            $lostOpps = $allVisibleOpps->where('status', 'closed_lost');
+
+            $closedTotal = $wonOpps->count() + $lostOpps->count();
+            $winRate = $closedTotal > 0 ? round(($wonOpps->count() / $closedTotal) * 100, 1) : 0;
+            $avgDealSize = $allVisibleOpps->count() > 0 ? round((float) $allVisibleOpps->avg('value'), 2) : 0;
+
+            $wonThisMonth = $wonOpps->filter(function ($o) {
+                $dt = $o->closed_at ?? $o->updated_at;
+                return $dt && Carbon::parse($dt)->isCurrentMonth();
+            });
 
             $stages = PipelineStage::where('is_active', true)
                 ->orderBy('display_order', 'asc')
                 ->get();
 
-            $allVisibleOpps = (clone $oppBase)->get();
             $stageBreakdown = $stages->map(function ($stage) use ($allVisibleOpps) {
                 $inStage = $allVisibleOpps->where('stage_id', $stage->id);
                 return [
@@ -63,17 +87,69 @@ class DashboardController extends Controller
                 ];
             })->values();
 
-            $weightedForecast = (float) $openOpps->sum(function ($o) {
-                return ($o->value ?? 0) * (($o->probability ?? 0) / 100);
-            });
+            // Last 6 months pipeline trend (including current month)
+            $monthlyTrend = [];
+            for ($i = 5; $i >= 0; $i--) {
+                $monthStart = now()->subMonths($i)->startOfMonth();
+                $monthEnd = now()->subMonths($i)->endOfMonth();
+                $inMonth = $allVisibleOpps->filter(function ($o) use ($monthStart, $monthEnd) {
+                    $dt = $o->created_at ? Carbon::parse($o->created_at) : null;
+                    return $dt && $dt->between($monthStart, $monthEnd);
+                });
+
+                $monthlyTrend[] = [
+                    'month' => $monthStart->format('M'),
+                    'value' => (float) $inMonth->sum('value'),
+                    'count' => $inMonth->count(),
+                    'won_value' => (float) $inMonth->where('status', 'closed_won')->sum('value'),
+                ];
+            }
+
+            // Top Sales Reps / BDOs leaderboard
+            $topReps = $allVisibleOpps
+                ->filter(fn($o) => $o->owner !== null)
+                ->groupBy('owner_user_id')
+                ->map(function ($deals) {
+                    $owner = $deals->first()->owner;
+                    $won = $deals->where('status', 'closed_won');
+                    $lost = $deals->where('status', 'closed_lost');
+                    $closed = $won->count() + $lost->count();
+                    $repWinRate = $closed > 0 ? round(($won->count() / $closed) * 100) : 0;
+                    $fullName = trim(($owner->first_name ?? '') . ' ' . ($owner->last_name ?? ''));
+                    $initials = strtoupper(substr($owner->first_name ?? 'U', 0, 1) . substr($owner->last_name ?? '', 0, 1));
+
+                    return [
+                        'user_id' => $owner->id,
+                        'name' => $fullName ?: $owner->email,
+                        'initials' => $initials,
+                        'role' => $owner->roles->first()?->name ?? 'BDO',
+                        'won_count' => $won->count(),
+                        'total_deals' => $deals->count(),
+                        'revenue' => (float) ($won->sum('value') ?: $deals->sum('value')),
+                        'win_rate' => $repWinRate,
+                    ];
+                })
+                ->sortByDesc('revenue')
+                ->take(5)
+                ->values();
+
+            $weightedForecast = (float) $openOpps->sum(fn($o) => ($o->value ?? 0) * (($o->probability ?? 0) / 100));
 
             $data['opportunities'] = [
                 'open_count' => $openOpps->count(),
                 'open_value' => (float) $openOpps->sum('value'),
+                'total_pipeline_value' => (float) $allVisibleOpps->sum('value'),
+                'total_deals_count' => $allVisibleOpps->count(),
                 'weighted_forecast' => round($weightedForecast, 2),
-                'won_count' => (clone $wonOpps)->count(),
-                'won_value' => (float) (clone $wonOpps)->sum('value'),
+                'won_count' => $wonOpps->count(),
+                'won_value' => (float) $wonOpps->sum('value'),
+                'won_this_month_value' => (float) $wonThisMonth->sum('value'),
+                'won_this_month_count' => $wonThisMonth->count(),
+                'win_rate' => $winRate,
+                'avg_deal_size' => $avgDealSize,
                 'by_stage' => $stageBreakdown,
+                'monthly_trend' => $monthlyTrend,
+                'top_reps' => $topReps,
             ];
         }
 
