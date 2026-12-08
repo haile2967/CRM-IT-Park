@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\ActivityController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ContactController;
@@ -239,6 +240,10 @@ $registerRoutes = function () {
                 Route::put('/{ticket_category}',    [TicketCategoryController::class, 'update']);
                 Route::delete('/{ticket_category}', [TicketCategoryController::class, 'destroy']);
             });
+
+            // System Audit Logs Viewer (SEC-006 / FR-RBAC-005)
+            Route::get('/audit-logs/metrics', [AuditLogController::class, 'metrics']);
+            Route::get('/audit-logs', [AuditLogController::class, 'index']);
         });
     });
 };

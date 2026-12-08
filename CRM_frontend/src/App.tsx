@@ -19,6 +19,7 @@ import { ProgramsPage } from './features/programsEvents/ProgramsPage';
 import { EventsPage } from './features/programsEvents/EventsPage';
 import { ActivitiesPage } from './features/activitiesComms/ActivitiesPage';
 import { CommunicationsPage } from './features/activitiesComms/CommunicationsPage';
+import { AuditLogsPage } from './features/auditLogs/AuditLogsPage';
 
 export default function App() {
   return (
@@ -68,6 +69,7 @@ export default function App() {
             <Route element={<ProtectedRoute requiredRole="System Administrator" />}>
               <Route path="/pipeline-stages" element={<PipelineStagesPage />} />
               <Route path="/escalations" element={<EscalationPoliciesPage />} />
+              <Route path="/audit-logs" element={<AuditLogsPage />} />
             </Route>
             <Route element={<ProtectedRoute requiredPermission="users.view" />}>
               <Route path="/users" element={<UsersPage />} />
