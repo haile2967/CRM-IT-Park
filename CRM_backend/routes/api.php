@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\EscalationPolicyController;
 use App\Http\Controllers\Api\GlobalSearchController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LeadController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\PipelineStageController;
 use App\Http\Controllers\Api\ProgramController;
@@ -121,6 +122,13 @@ $registerRoutes = function () {
 
         // Global Command Palette Search
         Route::get('/search', [GlobalSearchController::class, 'search']);
+
+        // In-App Notifications Center (Phase 1C)
+        Route::prefix('notifications')->group(function () {
+            Route::get('/', [NotificationController::class, 'index']);
+            Route::post('/read-all', [NotificationController::class, 'markAllAsRead']);
+            Route::patch('/{notification}/read', [NotificationController::class, 'markAsRead']);
+        });
 
         // Leads Pipeline Management
         Route::prefix('leads')->group(function () {

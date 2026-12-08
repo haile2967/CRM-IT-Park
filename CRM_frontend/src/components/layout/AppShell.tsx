@@ -37,6 +37,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { usePermission } from '../../hooks/usePermission';
 import { ItParkBrandLockup, ItParkGlobeEmblem } from '../common/ItParkLogo';
 import { GlobalSearchModal } from '../common/GlobalSearchModal';
+import { NotificationDropdown } from '../common/NotificationDropdown';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 type LanguageCode = 'en' | 'am';
@@ -472,14 +473,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </button>
 
             {/* Notification Bell */}
-            <button
-              type="button"
-              className="relative p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title={t.notifications}
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-500 ring-2 ring-white dark:ring-slate-900 shadow-[0_0_6px_rgba(6,182,212,0.8)]" />
-            </button>
+            <NotificationDropdown title={t.notifications} />
 
             {/* User Profile Dropdown Trigger */}
             <div className="relative pl-1 border-l border-slate-200 dark:border-slate-800" ref={userMenuRef}>

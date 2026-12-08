@@ -2,8 +2,10 @@
 
 use App\Models\User;
 use App\Services\KeycloakService;
+use App\Services\TicketSlaService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -69,3 +71,21 @@ Artisan::command('keycloak:sync-all {defaultPassword=Password123!}', function (s
 
     $this->info("Sync completed: {$successCount}/{$users->count()} users active in Keycloak.");
 })->purpose('Synchronize all existing CRM database users to Keycloak');
+
+Artisan::command('tickets:check-inactivity', function (TicketSlaService $slaService) {
+    $result = $slaService->evaluateActiveTickets();
+
+    $this->info(sprintf(
+        'SLA check complete: %d active tickets checked, %d reminders sent, %d escalated, %d emails dispatched.',
+        $result['checked'],
+        $result['reminded'],
+        $result['escalated'],
+        $result['emails_sent']
+    ));
+
+    return 0;
+})->purpose('Evaluate active tickets against escalation policies and dispatch SLA reminders/escalations');
+
+Schedule::command('tickets:check-inactivity')
+    ->everyMinute()
+    ->withoutOverlapping();
