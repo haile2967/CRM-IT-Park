@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Clock,
   Plus,
@@ -289,6 +290,16 @@ export const EscalationPoliciesPage: React.FC = () => {
             >
               Refresh
             </Button>
+
+            {isAdmin && (
+              <Link
+                to="/business-hours"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors"
+              >
+                <Briefcase className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+                <span>Business Hours & Holidays →</span>
+              </Link>
+            )}
 
             {isAdmin && (
               <Button

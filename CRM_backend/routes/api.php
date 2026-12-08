@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BusinessHoursController;
 use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\DashboardController;
@@ -246,6 +247,12 @@ $registerRoutes = function () {
             // System Audit Logs Viewer (SEC-006 / FR-RBAC-005)
             Route::get('/audit-logs/metrics', [AuditLogController::class, 'metrics']);
             Route::get('/audit-logs', [AuditLogController::class, 'index']);
+
+            // Business Hours & Holidays Configuration (EXT-001)
+            Route::get('/business-hours', [BusinessHoursController::class, 'show']);
+            Route::put('/business-hours', [BusinessHoursController::class, 'update']);
+            Route::post('/business-hours/holidays', [BusinessHoursController::class, 'addHoliday']);
+            Route::delete('/business-hours/holidays/{holiday}', [BusinessHoursController::class, 'removeHoliday']);
         });
     });
 };

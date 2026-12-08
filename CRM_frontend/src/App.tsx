@@ -15,6 +15,7 @@ import UsersPage from './features/users/UsersPage';
 import RolesPage from './features/roles/RolesPage';
 import PipelineStagesPage from './features/pipelineStages/PipelineStagesPage';
 import EscalationPoliciesPage from './features/escalationPolicies/EscalationPoliciesPage';
+import { BusinessHoursPage } from './features/escalationPolicies/BusinessHoursPage';
 import { ProgramsPage } from './features/programsEvents/ProgramsPage';
 import { EventsPage } from './features/programsEvents/EventsPage';
 import { ActivitiesPage } from './features/activitiesComms/ActivitiesPage';
@@ -70,6 +71,7 @@ export default function App() {
             <Route element={<ProtectedRoute requiredRole="System Administrator" />}>
               <Route path="/pipeline-stages" element={<PipelineStagesPage />} />
               <Route path="/escalations" element={<EscalationPoliciesPage />} />
+              <Route path="/business-hours" element={<BusinessHoursPage />} />
               <Route path="/ticket-categories" element={<TicketCategoriesPage />} />
               <Route path="/audit-logs" element={<AuditLogsPage />} />
             </Route>
