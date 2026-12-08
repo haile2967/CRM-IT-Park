@@ -18,6 +18,7 @@ import EscalationPoliciesTable from './EscalationPoliciesTable';
 import EscalationPolicyModal from './EscalationPolicyModal';
 import QuickReminderModal from './QuickReminderModal';
 import DeleteEscalationPolicyModal from './DeleteEscalationPolicyModal';
+import { PolicyRecipientsModal } from './PolicyRecipientsModal';
 import escalationPolicyService from '../../services/escalationPolicyService';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -50,6 +51,9 @@ export const EscalationPoliciesPage: React.FC = () => {
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [policyToDelete, setPolicyToDelete] = useState<EscalationPolicy | null>(null);
+
+  const [isRecipientsOpen, setIsRecipientsOpen] = useState(false);
+  const [policyForRecipients, setPolicyForRecipients] = useState<EscalationPolicy | null>(null);
 
   // Notifications
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -467,6 +471,10 @@ export const EscalationPoliciesPage: React.FC = () => {
           selectedPriority={selectedPriority}
           onEdit={handleOpenEditModal}
           onQuickAdjustReminder={handleOpenQuickReminderModal}
+          onManageRecipients={(policy) => {
+            setPolicyForRecipients(policy);
+            setIsRecipientsOpen(true);
+          }}
           onDelete={handleOpenDeleteModal}
           onToggleStatus={handleToggleStatus}
           canManage={isAdmin}
@@ -512,6 +520,17 @@ export const EscalationPoliciesPage: React.FC = () => {
             setSuccessMessage(
               `Escalation policy for priority "${updated.priority}" deactivated successfully.`
             );
+          }}
+        />
+
+        {/* Modal: Escalation Recipients */}
+        <PolicyRecipientsModal
+          isOpen={isRecipientsOpen}
+          policy={policyForRecipients}
+          onClose={() => setIsRecipientsOpen(false)}
+          onUpdated={(updated) => {
+            setPolicyForRecipients(updated);
+            setPolicies((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
           }}
         />
       </div>

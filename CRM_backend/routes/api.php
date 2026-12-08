@@ -232,6 +232,8 @@ $registerRoutes = function () {
                 Route::patch('/{escalation_policy}/reminder-threshold', [EscalationPolicyController::class, 'updateReminderThreshold']);
                 Route::patch('/{escalation_policy}/status', [EscalationPolicyController::class, 'toggleStatus']);
                 Route::delete('/{escalation_policy}', [EscalationPolicyController::class, 'destroy']);
+                Route::post('/{escalation_policy}/recipients', [EscalationPolicyController::class, 'addRecipient']);
+                Route::delete('/{escalation_policy}/recipients/{recipient}', [EscalationPolicyController::class, 'removeRecipient']);
             });
 
             // Ticket Category Management

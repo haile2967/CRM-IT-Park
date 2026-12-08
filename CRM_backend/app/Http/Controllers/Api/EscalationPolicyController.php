@@ -9,6 +9,7 @@ use App\Http\Requests\EscalationPolicy\UpdateEscalationPolicyRequest;
 use App\Http\Requests\EscalationPolicy\UpdateReminderThresholdRequest;
 use App\Http\Resources\EscalationPolicyResource;
 use App\Models\EscalationPolicy;
+use App\Models\EscalationRecipient;
 use App\Services\EscalationPolicyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -168,5 +169,75 @@ class EscalationPolicyController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    /**
+     * Add a user or role recipient to an escalation policy.
+     */
+    public function addRecipient(Request $request, EscalationPolicy $escalation_policy): JsonResponse
+    {
+        $validated = $request->validate([
+            'user_id' => 'nullable|exists:users,id|required_without:role_id',
+            'role_id' => 'nullable|exists:roles,id|required_without:user_id',
+        ]);
+
+        if (!empty($validated['user_id']) && !empty($validated['role_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Specify either a user or a role per recipient entry.',
+            ], 422);
+        }
+
+        $exists = $escalation_policy->recipients()
+            ->when(!empty($validated['user_id']), fn ($q) => $q->where('user_id', $validated['user_id']))
+            ->when(!empty($validated['role_id']), fn ($q) => $q->where('role_id', $validated['role_id']))
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This recipient is already configured for this escalation policy.',
+            ], 422);
+        }
+
+        $escalation_policy->recipients()->create([
+            'user_id'   => $validated['user_id'] ?? null,
+            'role_id'   => $validated['role_id'] ?? null,
+            'is_active' => true,
+        ]);
+
+        $escalation_policy->load(['createdByUser', 'recipients.user:id,first_name,last_name,email', 'recipients.role:id,name']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Escalation recipient added successfully.',
+            'data'    => [
+                'policy' => new EscalationPolicyResource($escalation_policy),
+            ],
+        ], 201);
+    }
+
+    /**
+     * Remove a recipient from an escalation policy.
+     */
+    public function removeRecipient(EscalationPolicy $escalation_policy, EscalationRecipient $recipient): JsonResponse
+    {
+        if ((int) $recipient->escalation_policy_id !== (int) $escalation_policy->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Recipient does not belong to this escalation policy.',
+            ], 404);
+        }
+
+        $recipient->delete();
+        $escalation_policy->load(['createdByUser', 'recipients.user:id,first_name,last_name,email', 'recipients.role:id,name']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Escalation recipient removed successfully.',
+            'data'    => [
+                'policy' => new EscalationPolicyResource($escalation_policy),
+            ],
+        ]);
     }
 }

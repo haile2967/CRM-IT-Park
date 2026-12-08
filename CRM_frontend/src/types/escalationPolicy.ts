@@ -8,6 +8,15 @@ export interface EscalationPolicyUser {
   email: string;
 }
 
+export interface EscalationPolicyRecipient {
+  id: number;
+  user_id: number | null;
+  role_id: number | null;
+  is_active: boolean;
+  user?: { id: number; name: string; email: string } | null;
+  role?: { id: number; name: string } | null;
+}
+
 export interface EscalationPolicy {
   id: number;
   priority: TicketPriority;
@@ -16,6 +25,7 @@ export interface EscalationPolicy {
   time_basis: TimeBasis;
   is_active: boolean;
   created_by?: EscalationPolicyUser;
+  recipients?: EscalationPolicyRecipient[];
   created_at?: string;
   updated_at?: string;
 }
