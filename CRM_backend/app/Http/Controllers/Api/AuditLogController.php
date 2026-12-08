@@ -14,6 +14,7 @@ use App\Models\OpportunityType;
 use App\Models\PipelineStage;
 use App\Models\Program;
 use App\Models\ReferenceCategory;
+use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\TicketCategory;
 use App\Models\User;
@@ -137,6 +138,10 @@ class AuditLogController extends Controller
             'opp_types' => OpportunityType::pluck('type_name', 'id')->toArray(),
             'programs' => Program::pluck('program_name', 'id')->toArray(),
             'events' => Event::pluck('event_name', 'id')->toArray(),
+            'roles' => Role::pluck('name', 'id')->toArray(),
+            'escalation_policies' => \App\Models\EscalationPolicy::get(['id', 'priority'])
+                ->mapWithKeys(fn($p) => [$p->id => ($p->priority instanceof \BackedEnum ? $p->priority->value : (string) $p->priority) . ' SLA'])
+                ->toArray(),
         ];
     }
 
@@ -252,6 +257,10 @@ class AuditLogController extends Controller
             'Program' => $lookups['programs'],
             'Event' => $lookups['events'],
             'User' => $lookups['users'],
+            'Role' => $lookups['roles'],
+            'TicketCategory' => $lookups['ticket_categories'],
+            'PipelineStage' => $lookups['stages'],
+            'EscalationPolicy' => $lookups['escalation_policies'],
             default => [],
         };
 

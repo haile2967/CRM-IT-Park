@@ -44,6 +44,7 @@ const SEARCHABLE_PAGES: Array<{
   { title: 'Role Management', subtitle: 'Roles & Permissions', route: '/roles', permission: 'roles.view' },
   { title: 'Pipeline Stages', subtitle: 'Administration', route: '/pipeline-stages', role: 'System Administrator' },
   { title: 'Escalation Policies', subtitle: 'Ticket SLA Rules', route: '/escalations', role: 'System Administrator' },
+  { title: 'Ticket Categories', subtitle: 'Support Taxonomy', route: '/ticket-categories', role: 'System Administrator' },
   { title: 'System Audit Logs', subtitle: 'Security & Change History', route: '/audit-logs', role: 'System Administrator' },
 ];
 

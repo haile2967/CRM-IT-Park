@@ -138,4 +138,27 @@ export const ticketService = {
     const response = await apiClient.get<{ status: string; data: TicketCategory[] }>('/ticket-categories');
     return response.data.data;
   },
+
+  async createCategory(payload: { category_name: string; description?: string; is_active?: boolean }): Promise<TicketCategory> {
+    const response = await apiClient.post<{ success: boolean; data: { ticket_category: TicketCategory } }>(
+      '/ticket-categories',
+      payload
+    );
+    return response.data.data.ticket_category;
+  },
+
+  async updateCategory(
+    id: number,
+    payload: { category_name?: string; description?: string | null; is_active?: boolean }
+  ): Promise<TicketCategory> {
+    const response = await apiClient.put<{ success: boolean; data: { ticket_category: TicketCategory } }>(
+      `/ticket-categories/${id}`,
+      payload
+    );
+    return response.data.data.ticket_category;
+  },
+
+  async deleteCategory(id: number): Promise<void> {
+    await apiClient.delete(`/ticket-categories/${id}`);
+  },
 };
