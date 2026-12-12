@@ -8,6 +8,7 @@ export interface TicketCategory {
   category_name: string;
   description?: string | null;
   is_active?: boolean;
+  tickets_count?: number;
 }
 
 export interface TicketComment {

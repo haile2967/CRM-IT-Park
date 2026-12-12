@@ -97,6 +97,24 @@ export const escalationPolicyService = {
     );
     return response.data;
   },
+
+  async addRecipient(
+    policyId: number,
+    payload: { user_id?: number; role_id?: number }
+  ): Promise<EscalationPolicy> {
+    const response = await apiClient.post<SingleEscalationPolicyResponse>(
+      `/escalation-policies/${policyId}/recipients`,
+      payload
+    );
+    return response.data.data.policy;
+  },
+
+  async removeRecipient(policyId: number, recipientId: number): Promise<EscalationPolicy> {
+    const response = await apiClient.delete<SingleEscalationPolicyResponse>(
+      `/escalation-policies/${policyId}/recipients/${recipientId}`
+    );
+    return response.data.data.policy;
+  },
 };
 
 export default escalationPolicyService;

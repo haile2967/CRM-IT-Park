@@ -1,29 +1,30 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  Users2,
-  Building2,
   Briefcase,
+  Trophy,
+  Target,
+  TrendingUp,
   Headphones,
   CalendarCheck,
-  GraduationCap,
+  Users2,
   RefreshCw,
   AlertTriangle,
 } from 'lucide-react';
 import AppShell from '../../components/layout/AppShell';
-import { useAuth } from '../../hooks/useAuth';
 import { dashboardService } from '../../services/dashboardService';
 import type { DashboardOverview } from '../../types/dashboard';
-import { KpiCard, type KpiCardProps } from '../../components/dashboard/KpiCard';
+import { SparklineKpiCard, type SparklineKpiCardProps } from '../../components/dashboard/SparklineKpiCard';
+import { PipelineAreaChart } from '../../components/dashboard/PipelineAreaChart';
+import { DealStagesDonut } from '../../components/dashboard/DealStagesDonut';
+import { TopRepsTable } from '../../components/dashboard/TopRepsTable';
+import { LeadSourcesChart } from '../../components/dashboard/LeadSourcesChart';
 import { WidgetCard } from '../../components/dashboard/WidgetCard';
-import { PipelineValueChart } from '../../components/dashboard/PipelineValueChart';
 import { ActionFeedWidget, type FeedItem } from '../../components/dashboard/ActionFeedWidget';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
   const [overview, setOverview] = useState<DashboardOverview>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [oppChartMode, setOppChartMode] = useState<'value' | 'count'>('value');
 
   const fetchOverview = useCallback(async () => {
     setIsLoading(true);
@@ -45,116 +46,116 @@ export default function DashboardPage() {
 
   const formatCurrency = (val: number = 0) => {
     if (val >= 1000000) return `ETB ${(val / 1000000).toFixed(2)}M`;
-    if (val >= 1000) return `ETB ${(val / 1000).toFixed(1)}k`;
+    if (val >= 1000) return `ETB ${(val / 1000).toFixed(1)}K`;
     return `ETB ${val.toLocaleString()}`;
   };
 
-  const displayName =
-    user?.first_name && user.first_name.toLowerCase() !== 'system'
-      ? `${user.first_name} ${user.last_name || ''}`.trim()
-      : user?.full_name || 'System Administrator';
+  const monthlyValues = overview.opportunities?.monthly_trend?.map((m) => m.value) || [10, 14, 12, 18, 22, 25];
+  const monthlyWon = overview.opportunities?.monthly_trend?.map((m) => m.won_value) || [4, 6, 8, 9, 12, 15];
+  const monthlyCounts = overview.opportunities?.monthly_trend?.map((m) => m.count) || [2, 3, 2, 4, 5, 6];
 
-  // Role-adaptive KPI cards built from live overview slices
-  const kpiCards: KpiCardProps[] = [];
-
-  if (overview.leads) {
-    kpiCards.push({
-      label: 'Active Leads Pipeline',
-      value: overview.leads.total,
-      badgeText: `${overview.leads.conversion_rate}% converted`,
-      badgeTone: 'cyan',
-      subtitle: `${overview.leads.qualified} qualified`,
-      icon: Users2,
-      to: '/leads',
-    });
-  }
+  // Role-adaptive Sparkline KPI Cards
+  const kpiCards: SparklineKpiCardProps[] = [];
 
   if (overview.opportunities) {
-    kpiCards.push({
-      label: 'Open Pipeline Value',
-      value: formatCurrency(overview.opportunities.open_value),
-      badgeText: `${overview.opportunities.open_count} open deals`,
-      badgeTone: 'amber',
-      subtitle: `Forecast: ${formatCurrency(overview.opportunities.weighted_forecast)}`,
-      icon: Briefcase,
-      iconClassName: 'text-amber-600 dark:text-amber-400',
-      iconBgClassName: 'bg-amber-50 dark:bg-amber-950/40 border-amber-100 dark:border-amber-800/40',
-      to: '/opportunities',
-    });
+    kpiCards.push(
+      {
+        label: 'Total Pipeline',
+        value: formatCurrency(overview.opportunities.open_value),
+        trendText: `${overview.opportunities.open_count} active deals`,
+        trendPositive: true,
+        accentColor: 'emerald',
+        icon: Briefcase,
+        sparkline: monthlyValues.some((v) => v > 0) ? monthlyValues : [8, 12, 11, 15, 18, 22],
+        to: '/opportunities',
+      },
+      {
+        label: 'Won This Month',
+        value: formatCurrency(overview.opportunities.won_this_month_value ?? overview.opportunities.won_value),
+        trendText: `${overview.opportunities.won_count} total won`,
+        trendPositive: true,
+        accentColor: 'teal',
+        icon: Trophy,
+        sparkline: monthlyWon.some((v) => v > 0) ? monthlyWon : [3, 5, 4, 7, 9, 12],
+        to: '/opportunities',
+      },
+      {
+        label: 'Win Rate',
+        value: `${overview.opportunities.win_rate ?? 0}%`,
+        trendText: `Forecast: ${formatCurrency(overview.opportunities.weighted_forecast)}`,
+        trendPositive: (overview.opportunities.win_rate ?? 0) >= 25,
+        accentColor: 'blue',
+        icon: Target,
+        sparkline: monthlyCounts.some((v) => v > 0) ? monthlyCounts : [4, 5, 6, 5, 7, 8],
+        to: '/opportunities',
+      },
+      {
+        label: 'Avg Deal Size',
+        value: formatCurrency(overview.opportunities.avg_deal_size ?? 0),
+        trendText: `${overview.opportunities.total_deals_count ?? 0} total deals`,
+        trendPositive: true,
+        accentColor: 'amber',
+        icon: TrendingUp,
+        sparkline: monthlyValues.some((v) => v > 0) ? monthlyValues : [14, 13, 15, 14, 16, 17],
+        to: '/opportunities',
+      }
+    );
+  } else {
+    if (overview.tickets) {
+      kpiCards.push(
+        {
+          label: 'Open Tickets',
+          value: overview.tickets.open + overview.tickets.in_progress,
+          trendText: `${overview.tickets.unassigned} unassigned`,
+          trendPositive: overview.tickets.unassigned === 0,
+          accentColor: 'teal',
+          icon: Headphones,
+          to: '/tickets',
+        },
+        {
+          label: 'Escalated Tickets',
+          value: overview.tickets.escalated,
+          trendText: overview.tickets.escalated > 0 ? 'Needs attention' : 'All within SLA',
+          trendPositive: overview.tickets.escalated === 0,
+          accentColor: 'rose',
+          icon: AlertTriangle,
+          to: '/tickets',
+        },
+        {
+          label: 'Resolved Tickets',
+          value: overview.tickets.resolved,
+          trendText: 'Completed requests',
+          trendPositive: true,
+          accentColor: 'emerald',
+          icon: Trophy,
+          to: '/tickets',
+        }
+      );
+    }
+    if (overview.activities && kpiCards.length < 4) {
+      kpiCards.push({
+        label: 'Planned Activities',
+        value: overview.activities.planned,
+        trendText: `${overview.activities.overdue} overdue`,
+        trendPositive: overview.activities.overdue === 0,
+        accentColor: 'blue',
+        icon: CalendarCheck,
+        to: '/activities',
+      });
+    }
+    if (overview.leads && kpiCards.length < 4) {
+      kpiCards.push({
+        label: 'Active Leads',
+        value: overview.leads.total,
+        trendText: `${overview.leads.conversion_rate}% converted`,
+        trendPositive: true,
+        accentColor: 'purple',
+        icon: Users2,
+        to: '/leads',
+      });
+    }
   }
 
-  if (overview.accounts) {
-    kpiCards.push({
-      label: 'Corporate Accounts',
-      value: overview.accounts.total,
-      badgeText: `${overview.accounts.by_type.length} categories`,
-      badgeTone: 'emerald',
-      subtitle: 'Active directory',
-      icon: Building2,
-      iconClassName: 'text-emerald-600 dark:text-emerald-400',
-      iconBgClassName: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-800/40',
-      to: '/accounts',
-    });
-  }
-
-  if (overview.tickets) {
-    const activeTickets = overview.tickets.open + overview.tickets.in_progress;
-    kpiCards.push({
-      label: 'Active Support Tickets',
-      value: activeTickets,
-      badgeText: overview.tickets.escalated > 0 ? `${overview.tickets.escalated} escalated` : `${overview.tickets.unassigned} unassigned`,
-      badgeTone: overview.tickets.escalated > 0 ? 'rose' : 'purple',
-      subtitle: `${overview.tickets.resolved} resolved`,
-      icon: Headphones,
-      iconClassName: 'text-purple-600 dark:text-purple-400',
-      iconBgClassName: 'bg-purple-50 dark:bg-purple-950/40 border-purple-100 dark:border-purple-800/40',
-      to: '/tickets',
-    });
-  }
-
-  if (overview.activities && kpiCards.length < 4) {
-    kpiCards.push({
-      label: 'Planned Activities',
-      value: overview.activities.planned,
-      badgeText: overview.activities.overdue > 0 ? `${overview.activities.overdue} overdue` : 'On track',
-      badgeTone: overview.activities.overdue > 0 ? 'rose' : 'cyan',
-      subtitle: `${overview.activities.completed} completed`,
-      icon: CalendarCheck,
-      to: '/activities',
-    });
-  }
-
-  if (overview.programs_events && kpiCards.length < 4) {
-    kpiCards.push({
-      label: 'Active Park Programs',
-      value: overview.programs_events.active_programs,
-      badgeText: `${overview.programs_events.enrolled_participants} enrolled`,
-      badgeTone: 'emerald',
-      subtitle: `${overview.programs_events.upcoming_events.length} upcoming events`,
-      icon: GraduationCap,
-      to: '/programs',
-    });
-  }
-
-  // Chart datasets
-  const oppStageData =
-    overview.opportunities?.by_stage.map((s) => ({
-      name: s.stage_name,
-      count: s.deals_count,
-      value: s.total_value,
-      color: s.is_closed_won ? '#10b981' : s.is_closed_lost ? '#f43f5e' : undefined,
-    })) || [];
-
-  const leadFunnelData = overview.leads
-    ? [
-        { name: 'New', count: overview.leads.new, color: '#06b6d4' },
-        { name: 'Contacted', count: overview.leads.contacted, color: '#3b82f6' },
-        { name: 'Qualified', count: overview.leads.qualified, color: '#8b5cf6' },
-        { name: 'Converted', count: overview.leads.converted, color: '#10b981' },
-      ]
-    : [];
-
-  // Feed items
   const ticketItems: FeedItem[] =
     overview.tickets?.attention_list.map((t) => ({
       id: t.id,
@@ -177,17 +178,6 @@ export default function DashboardPage() {
       to: '/activities',
     })) || [];
 
-  const commItems: FeedItem[] =
-    overview.communications?.recent.map((c) => ({
-      id: c.id,
-      title: c.subject || `${c.communication_type.replace('_', ' ')} log`,
-      subtitle: `${c.account?.organization_name || 'General'} • ${c.user ? `${c.user.first_name} ${c.user.last_name}` : ''}`,
-      badge: c.direction,
-      badgeTone: c.direction === 'inbound' ? 'purple' : 'cyan',
-      meta: new Date(c.communication_at).toLocaleDateString(),
-      to: '/communications',
-    })) || [];
-
   const eventItems: FeedItem[] =
     overview.programs_events?.upcoming_events.map((e) => ({
       id: e.id,
@@ -201,19 +191,17 @@ export default function DashboardPage() {
 
   return (
     <AppShell
-      title="Executive Dashboard"
-      subtitle="Ethiopian IT Park CRM — Live Pipeline, Support & Ecosystem Overview"
+      title="CRM"
+      subtitle="Manage your sales pipeline, deals, and team performance."
       fullWidth
     >
       <div className="space-y-6">
-        {/* Welcome Banner */}
-        <div className="p-6 rounded-2xl bg-white dark:bg-[#0f172a]/95 border border-slate-200 dark:border-slate-800/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Welcome back, {displayName}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Live operational metrics scoped to your role ({user?.role?.role_name || 'Staff'}).
+        {/* Minimal Typographic Header */}
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">CRM</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Manage your sales pipeline, deals, support health, and ecosystem performance.
             </p>
           </div>
 
@@ -221,134 +209,97 @@ export default function DashboardPage() {
             type="button"
             onClick={fetchOverview}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-2xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh Live Data</span>
+            <span>Refresh</span>
           </button>
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+          <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Role-Adaptive KPI Row */}
+        {/* Row 1: Sparkline KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {isLoading && kpiCards.length === 0
             ? [1, 2, 3, 4].map((i) => (
-                <KpiCard key={i} label="Loading..." value="—" icon={Users2} isLoading />
+                <SparklineKpiCard key={i} label="Loading..." value="—" icon={Briefcase} isLoading />
               ))
-            : kpiCards.map((card) => <KpiCard key={card.label} {...card} isLoading={isLoading} />)}
+            : kpiCards.map((card) => <SparklineKpiCard key={card.label} {...card} isLoading={isLoading} />)}
         </div>
 
-        {/* Charts Row */}
-        {(overview.opportunities || overview.leads) && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {overview.opportunities && (
-              <WidgetCard
-                title="Opportunity Pipeline by Stage"
-                subtitle={`Won revenue: ${formatCurrency(overview.opportunities.won_value)} (${overview.opportunities.won_count} deals)`}
-                actionLabel="Open Pipeline"
-                actionTo="/opportunities"
-                isLoading={isLoading}
-                className={overview.leads ? 'lg:col-span-2' : 'lg:col-span-3'}
-              >
-                <div className="flex items-center justify-end gap-1.5 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setOppChartMode('value')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-                      oppChartMode === 'value'
-                        ? 'bg-cyan-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Value (ETB)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOppChartMode('count')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-                      oppChartMode === 'count'
-                        ? 'bg-cyan-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    Deal Count
-                  </button>
-                </div>
-                <PipelineValueChart data={oppStageData} mode={oppChartMode} />
-              </WidgetCard>
-            )}
+        {/* Row 2: Pipeline Overview (2/3) + Deal Stages Donut (1/3) */}
+        {overview.opportunities && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2">
+              <PipelineAreaChart data={overview.opportunities.monthly_trend || []} isLoading={isLoading} />
+            </div>
+            <div>
+              <DealStagesDonut stages={overview.opportunities.by_stage || []} isLoading={isLoading} />
+            </div>
+          </div>
+        )}
 
+        {/* Row 3: Top Team Performers (2/3) + Lead Sources (1/3) */}
+        {(overview.opportunities || overview.leads) && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {overview.opportunities && (
+              <div className={overview.leads ? 'lg:col-span-2' : 'lg:col-span-3'}>
+                <TopRepsTable reps={overview.opportunities.top_reps || []} isLoading={isLoading} />
+              </div>
+            )}
             {overview.leads && (
-              <WidgetCard
-                title="Lead Conversion Funnel"
-                subtitle={`${overview.leads.total} total leads • ${overview.leads.conversion_rate}% converted`}
-                actionLabel="View Leads"
-                actionTo="/leads"
-                isLoading={isLoading}
-                className={overview.opportunities ? '' : 'lg:col-span-3'}
-              >
-                <PipelineValueChart data={leadFunnelData} mode="count" height={288} />
-              </WidgetCard>
+              <div className={overview.opportunities ? '' : 'lg:col-span-3'}>
+                <LeadSourcesChart sources={overview.leads.by_source || []} isLoading={isLoading} />
+              </div>
             )}
           </div>
         )}
 
-        {/* Actionable Live Feeds */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {overview.tickets && (
-            <WidgetCard
-              title="Tickets Needing Attention"
-              subtitle={`${overview.tickets.unassigned} unassigned • ${overview.tickets.escalated} escalated`}
-              actionLabel="Support Queue"
-              actionTo="/tickets"
-              isLoading={isLoading}
-            >
-              <ActionFeedWidget items={ticketItems} emptyMessage="No open or escalated support tickets." />
-            </WidgetCard>
-          )}
+        {/* Row 4: Support Queue, Activities & Upcoming Events */}
+        {(overview.tickets || overview.activities || overview.programs_events) && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {overview.tickets && (
+              <WidgetCard
+                title="Support Attention Queue"
+                subtitle={`${overview.tickets.unassigned} unassigned • ${overview.tickets.escalated} escalated`}
+                actionLabel="View tickets"
+                actionTo="/tickets"
+                isLoading={isLoading}
+              >
+                <ActionFeedWidget items={ticketItems} emptyMessage="No active support tickets." />
+              </WidgetCard>
+            )}
 
-          {overview.activities && (
-            <WidgetCard
-              title="Upcoming Activities & Tasks"
-              subtitle={`${overview.activities.planned} planned • ${overview.activities.overdue} overdue`}
-              actionLabel="All Activities"
-              actionTo="/activities"
-              isLoading={isLoading}
-            >
-              <ActionFeedWidget items={activityItems} emptyMessage="No planned activities or follow-ups." />
-            </WidgetCard>
-          )}
+            {overview.activities && (
+              <WidgetCard
+                title="Upcoming Activities"
+                subtitle={`${overview.activities.planned} planned • ${overview.activities.overdue} overdue`}
+                actionLabel="View all"
+                actionTo="/activities"
+                isLoading={isLoading}
+              >
+                <ActionFeedWidget items={activityItems} emptyMessage="No scheduled activities." />
+              </WidgetCard>
+            )}
 
-          {overview.communications && (
-            <WidgetCard
-              title="Recent Customer Communications"
-              subtitle={`${overview.communications.total} total interaction logs`}
-              actionLabel="Communication Log"
-              actionTo="/communications"
-              isLoading={isLoading}
-            >
-              <ActionFeedWidget items={commItems} emptyMessage="No communications logged yet." />
-            </WidgetCard>
-          )}
-
-          {overview.programs_events && (
-            <WidgetCard
-              title="Upcoming Park Events & Cohorts"
-              subtitle={`${overview.programs_events.active_programs} active programs • ${overview.programs_events.enrolled_participants} enrolled`}
-              actionLabel="View Events"
-              actionTo="/events"
-              isLoading={isLoading}
-            >
-              <ActionFeedWidget items={eventItems} emptyMessage="No upcoming scheduled events." />
-            </WidgetCard>
-          )}
-        </div>
+            {overview.programs_events && (
+              <WidgetCard
+                title="Upcoming Park Events"
+                subtitle={`${overview.programs_events.active_programs} active programs • ${overview.programs_events.enrolled_participants} enrolled`}
+                actionLabel="View events"
+                actionTo="/events"
+                isLoading={isLoading}
+              >
+                <ActionFeedWidget items={eventItems} emptyMessage="No upcoming scheduled events." />
+              </WidgetCard>
+            )}
+          </div>
+        )}
       </div>
     </AppShell>
   );

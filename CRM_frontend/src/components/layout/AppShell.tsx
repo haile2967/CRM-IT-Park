@@ -22,6 +22,9 @@ import {
   GraduationCap,
   CalendarCheck,
   MessageSquare,
+  ShieldCheck,
+  Tag,
+  Calendar,
   PanelLeftClose,
   UserCog,
   Sun,
@@ -33,6 +36,8 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { usePermission } from '../../hooks/usePermission';
 import { ItParkBrandLockup, ItParkGlobeEmblem } from '../common/ItParkLogo';
+import { GlobalSearchModal } from '../common/GlobalSearchModal';
+import { NotificationDropdown } from '../common/NotificationDropdown';
 
 type ThemeMode = 'system' | 'light' | 'dark';
 type LanguageCode = 'en' | 'am';
@@ -65,6 +70,9 @@ const navDefinitions: NavItemDef[] = [
   { key: 'communications', to: '/communications', icon: MessageSquare, permission: 'communications.view' },
   { key: 'stages', to: '/pipeline-stages', icon: Layers, role: 'System Administrator' },
   { key: 'escalations', to: '/escalations', icon: Clock, role: 'System Administrator' },
+  { key: 'businessHours', to: '/business-hours', icon: Calendar, role: 'System Administrator' },
+  { key: 'ticketCategories', to: '/ticket-categories', icon: Tag, role: 'System Administrator' },
+  { key: 'auditLogs', to: '/audit-logs', icon: ShieldCheck, role: 'System Administrator' },
   { key: 'users', to: '/users', icon: UserCog, permission: 'users.view' },
   { key: 'roles', to: '/roles', icon: Key, permission: 'roles.view' },
 ];
@@ -83,6 +91,9 @@ const translations = {
     communications: 'Communications',
     stages: 'Pipeline Stages',
     escalations: 'Escalation Policies',
+    businessHours: 'Business Hours',
+    ticketCategories: 'Ticket Categories',
+    auditLogs: 'Audit Logs',
     users: 'User Management',
     roles: 'Role Management',
     searchPlaceholder: 'Search records...',
@@ -113,6 +124,9 @@ const translations = {
     communications: 'የግንኙነት መዝገቦች',
     stages: 'የሂደት ደረጃዎች',
     escalations: 'የማስጠንቀቂያ ፖሊሲዎች',
+    businessHours: 'የሥራ ሰዓታትና በዓላት',
+    ticketCategories: 'የጥያቄ ምድቦች',
+    auditLogs: 'የኦዲት መዝገቦች',
     users: 'የተጠቃሚዎች አስተዳደር',
     roles: 'የሚና አስተዳደር',
     searchPlaceholder: 'መዝገቦችን ይፈልጉ...',
@@ -146,6 +160,18 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Sidebar collapse state
   const [isCollapsed, setIsCollapsed] = useState(() => {
@@ -434,23 +460,20 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <div className="flex items-center gap-3">
             {/* Quick Search Cue */}
-            <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 text-slate-500 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            >
               <Search className="w-3.5 h-3.5 text-slate-400" />
               <span>{t.searchPlaceholder}</span>
               <kbd className="px-1.5 py-0.5 text-[10px] bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm font-mono text-slate-600 dark:text-slate-300 shadow-2xs">
                 ⌘K
               </kbd>
-            </div>
+            </button>
 
             {/* Notification Bell */}
-            <button
-              type="button"
-              className="relative p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title={t.notifications}
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-500 ring-2 ring-white dark:ring-slate-900 shadow-[0_0_6px_rgba(6,182,212,0.8)]" />
-            </button>
+            <NotificationDropdown title={t.notifications} />
 
             {/* User Profile Dropdown Trigger */}
             <div className="relative pl-1 border-l border-slate-200 dark:border-slate-800" ref={userMenuRef}>
@@ -619,6 +642,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           {children}
         </main>
       </div>
+
+      <GlobalSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </div>
   );
 };

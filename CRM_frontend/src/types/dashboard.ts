@@ -6,6 +6,7 @@ export interface DashboardLeadSummary {
   converted: number;
   unqualified: number;
   conversion_rate: number;
+  by_source?: Array<{ name: string; count: number }>;
 }
 
 export interface DashboardStageItem {
@@ -17,13 +18,39 @@ export interface DashboardStageItem {
   is_closed_lost: boolean;
 }
 
+export interface DashboardMonthlyPoint {
+  month: string;
+  value: number;
+  count: number;
+  won_value: number;
+}
+
+export interface DashboardTopRep {
+  user_id: number;
+  name: string;
+  initials: string;
+  role: string;
+  won_count: number;
+  total_deals: number;
+  revenue: number;
+  win_rate: number;
+}
+
 export interface DashboardOpportunitySummary {
   open_count: number;
   open_value: number;
+  total_pipeline_value?: number;
+  total_deals_count?: number;
   weighted_forecast: number;
   won_count: number;
   won_value: number;
+  won_this_month_value?: number;
+  won_this_month_count?: number;
+  win_rate?: number;
+  avg_deal_size?: number;
   by_stage: DashboardStageItem[];
+  monthly_trend?: DashboardMonthlyPoint[];
+  top_reps?: DashboardTopRep[];
 }
 
 export interface DashboardAccountSummary {

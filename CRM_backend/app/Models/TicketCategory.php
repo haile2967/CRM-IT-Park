@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class TicketCategory extends Model
 {
-    use HasFactory;
+    use HasFactory, Auditable;
 
     protected $guarded = ['id'];
 

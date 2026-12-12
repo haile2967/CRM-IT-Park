@@ -10,6 +10,7 @@ import {
   Sliders,
   Calendar,
   Briefcase,
+  Users,
 } from 'lucide-react';
 import {
   PRIORITY_CONFIG,
@@ -24,6 +25,7 @@ interface EscalationPoliciesTableProps {
   selectedPriority?: TicketPriority | null;
   onEdit: (policy: EscalationPolicy) => void;
   onQuickAdjustReminder: (policy: EscalationPolicy) => void;
+  onManageRecipients: (policy: EscalationPolicy) => void;
   onDelete: (policy: EscalationPolicy) => void;
   onToggleStatus: (policy: EscalationPolicy) => void;
   canManage?: boolean;
@@ -35,6 +37,7 @@ export const EscalationPoliciesTable: React.FC<EscalationPoliciesTableProps> = (
   selectedPriority,
   onEdit,
   onQuickAdjustReminder,
+  onManageRecipients,
   onDelete,
   onToggleStatus,
   canManage = true,
@@ -256,6 +259,16 @@ export const EscalationPoliciesTable: React.FC<EscalationPoliciesTableProps> = (
                     <div className="flex items-center justify-end gap-1">
                       {canManage && (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => onManageRecipients(policy)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-300 hover:bg-cyan-50 dark:hover:bg-cyan-950/50 transition-colors cursor-pointer text-[11px] font-semibold"
+                            title="Configure escalation recipients"
+                          >
+                            <Users className="w-3.5 h-3.5" />
+                            <span>{policy.recipients?.length ?? 0}</span>
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => onQuickAdjustReminder(policy)}

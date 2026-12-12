@@ -34,9 +34,6 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-crm_secret}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - MAIL_MAILER=smtp
-      - MAIL_HOST=mailpit
-      - MAIL_PORT=1025
       - KEYCLOAK_BASE_URL=http://keycloak:8080
       - KEYCLOAK_REALM=itpark-crm
       - KEYCLOAK_REALM_URL=http://keycloak:8080/realms/itpark-crm

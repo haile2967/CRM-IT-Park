@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TicketPriority;
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Ticket extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, Auditable;
 
     protected $guarded = ['id'];
 
@@ -43,9 +44,31 @@ class Ticket extends Model
         return 'TICK-' . str_pad($this->id, 5, '0', STR_PAD_LEFT);
     }
 
+    private static ?array $activePoliciesCache = null;
+
+    protected function resolveActivePolicy(): ?EscalationPolicy
+    {
+        if (self::$activePoliciesCache === null) {
+            self::$activePoliciesCache = EscalationPolicy::where('is_active', true)
+                ->get()
+                ->keyBy(fn($p) => $p->priority instanceof TicketPriority ? $p->priority->value : (string) $p->priority)
+                ->all();
+        }
+
+        $priorityVal = $this->priority instanceof TicketPriority ? $this->priority->value : (string) $this->priority;
+        return self::$activePoliciesCache[$priorityVal] ?? null;
+    }
+
     public function getElapsedInactivityMinutesAttribute(): int
     {
         $lastAction = $this->last_activity_at ?? $this->created_at ?? now();
+        $policy = $this->resolveActivePolicy();
+
+        if ($policy && $policy->time_basis === 'business_hours') {
+            return app(\App\Services\BusinessHoursService::class)
+                ->calculateElapsedBusinessMinutes($lastAction, now());
+        }
+
         return (int) round(abs(now()->diffInMinutes($lastAction)));
     }
 
@@ -60,21 +83,22 @@ class Ticket extends Model
         }
 
         $minutes = $this->elapsed_inactivity_minutes;
+        $policy = $this->resolveActivePolicy();
 
-        // Dynamic aging thresholds based on priority
-        $priorityVal = $this->priority instanceof TicketPriority ? $this->priority->value : $this->priority;
-        $agingThreshold = match ($priorityVal) {
-            'Urgent' => 60,   // 1 hour
-            'High' => 180,    // 3 hours
-            'Medium' => 480,  // 8 hours
-            default => 720,   // 12 hours
-        };
-
-        if ($minutes < $agingThreshold) {
-            return 'recent';
+        if ($policy) {
+            return $minutes < (int) $policy->reminder_threshold_minutes ? 'recent' : 'aging';
         }
 
-        return 'aging';
+        // Fallback if no active policy exists for this priority
+        $priorityVal = $this->priority instanceof TicketPriority ? $this->priority->value : $this->priority;
+        $agingThreshold = match ($priorityVal) {
+            'Urgent' => 60,
+            'High' => 180,
+            'Medium' => 480,
+            default => 720,
+        };
+
+        return $minutes < $agingThreshold ? 'recent' : 'aging';
     }
 
     // Relationships

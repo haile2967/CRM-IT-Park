@@ -17,7 +17,11 @@ class EscalationPolicyService
      */
     public function getAllPolicies(array $filters = []): Collection
     {
-        $query = EscalationPolicy::with('createdByUser');
+        $query = EscalationPolicy::with([
+            'createdByUser',
+            'recipients.user:id,first_name,last_name,email',
+            'recipients.role:id,name',
+        ]);
 
         if (!empty($filters['priority'])) {
             $query->priority($filters['priority']);
@@ -37,7 +41,11 @@ class EscalationPolicyService
      */
     public function getPolicyById(int $id): EscalationPolicy
     {
-        return EscalationPolicy::with('createdByUser')->findOrFail($id);
+        return EscalationPolicy::with([
+            'createdByUser',
+            'recipients.user:id,first_name,last_name,email',
+            'recipients.role:id,name',
+        ])->findOrFail($id);
     }
 
     /**

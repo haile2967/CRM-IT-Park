@@ -2,15 +2,19 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\ActivityController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BusinessHoursController;
 use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\OpportunityController;
 use App\Http\Controllers\Api\EscalationPolicyController;
+use App\Http\Controllers\Api\GlobalSearchController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LeadController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\PipelineStageController;
 use App\Http\Controllers\Api\ProgramController;
@@ -115,6 +119,16 @@ $registerRoutes = function () {
 
         // Dashboard Overview (Permission-aware live metrics & feeds)
         Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
+
+        // Global Command Palette Search
+        Route::get('/search', [GlobalSearchController::class, 'search']);
+
+        // In-App Notifications Center (Phase 1C)
+        Route::prefix('notifications')->group(function () {
+            Route::get('/', [NotificationController::class, 'index']);
+            Route::post('/read-all', [NotificationController::class, 'markAllAsRead']);
+            Route::patch('/{notification}/read', [NotificationController::class, 'markAsRead']);
+        });
 
         // Leads Pipeline Management
         Route::prefix('leads')->group(function () {
@@ -227,6 +241,8 @@ $registerRoutes = function () {
                 Route::patch('/{escalation_policy}/reminder-threshold', [EscalationPolicyController::class, 'updateReminderThreshold']);
                 Route::patch('/{escalation_policy}/status', [EscalationPolicyController::class, 'toggleStatus']);
                 Route::delete('/{escalation_policy}', [EscalationPolicyController::class, 'destroy']);
+                Route::post('/{escalation_policy}/recipients', [EscalationPolicyController::class, 'addRecipient']);
+                Route::delete('/{escalation_policy}/recipients/{recipient}', [EscalationPolicyController::class, 'removeRecipient']);
             });
 
             // Ticket Category Management
@@ -235,6 +251,16 @@ $registerRoutes = function () {
                 Route::put('/{ticket_category}',    [TicketCategoryController::class, 'update']);
                 Route::delete('/{ticket_category}', [TicketCategoryController::class, 'destroy']);
             });
+
+            // System Audit Logs Viewer (SEC-006 / FR-RBAC-005)
+            Route::get('/audit-logs/metrics', [AuditLogController::class, 'metrics']);
+            Route::get('/audit-logs', [AuditLogController::class, 'index']);
+
+            // Business Hours & Holidays Configuration (EXT-001)
+            Route::get('/business-hours', [BusinessHoursController::class, 'show']);
+            Route::put('/business-hours', [BusinessHoursController::class, 'update']);
+            Route::post('/business-hours/holidays', [BusinessHoursController::class, 'addHoliday']);
+            Route::delete('/business-hours/holidays/{holiday}', [BusinessHoursController::class, 'removeHoliday']);
         });
     });
 };
